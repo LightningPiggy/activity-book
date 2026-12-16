@@ -7,8 +7,8 @@ said (work/said.json, written by sound.py). A word it misses, or only just catch
     python3 video/clarity.py mix          # the finished sound, music and all (work/sound.wav)
     python3 video/clarity.py hard [dB]    # a stress test: the music and little sounds dB louder (default 10), all
                                           # heard through a small speaker (300-3400 Hz, like a phone call)
-    python3 video/clarity.py raw "Joelle (Enhanced)" 160 ["a line" ...]   # say's own output, no processing
-    python3 video/clarity.py raw "Noelle (Enhanced)" 160 "Lightning Piggee||Lightning Piggy"   # spelling||meaning
+    video/venv/bin/python video/clarity.py raw af_heart 1.0 ["a line" ...]   # the voice's own output, no processing
+    video/venv/bin/python video/clarity.py raw af_heart 1.0 "Lightning Piggee||Lightning Piggy"   # spelling||meaning
 
 A word counts as clear when it is heard right with confidence of at least SURE. Made-up words (Hodlnaut) aren't
 scored: the recogniser can't know them.
@@ -106,15 +106,21 @@ def cut(track, lines, tmp, louder=None):
     return paths
 
 
-def raw(voice, rate, texts, tmp):
+def raw(voice, speed, texts, tmp):
     sys.path.insert(0, HERE)
     from sound import SAY_AS
+    from voice import speak
     paths = []
     for k, t in enumerate(texts):
         for w, how in SAY_AS.items():
             t = t.replace(w, how)
         p = os.path.join(tmp, f"raw{k:02d}.wav")
-        subprocess.run(["say", "-v", voice, "-r", str(rate), "--file-format=WAVE", "--data-format=LEI16@48000", "-o", p, t], check=True)
+        x = speak(t, voice, speed)
+        with wave.open(p, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
         paths.append(p)
     return paths
 
@@ -140,11 +146,11 @@ def main():
     lines = json.load(open(os.path.join(WORK, "said.json")))
     with tempfile.TemporaryDirectory() as tmp:
         if mode == "raw":
-            voice, rate = sys.argv[2], int(sys.argv[3])
+            voice, speed = sys.argv[2], float(sys.argv[3])
             texts = sys.argv[4:] or [l["words"] for l in lines]
-            pairs = [t.split("||") if "||" in t else (t, t) for t in texts]     # "what say reads||what it means"
+            pairs = [t.split("||") if "||" in t else (t, t) for t in texts]     # "what the voice reads||what it means"
             lines = [{"t": 0, "words": want} for _, want in pairs]
-            paths = raw(voice, rate, [said for said, _ in pairs], tmp)
+            paths = raw(voice, speed, [said for said, _ in pairs], tmp)
             for l, p in zip(lines, paths):
                 with wave.open(p) as w:
                     l["length"] = w.getnframes() / w.getframerate()

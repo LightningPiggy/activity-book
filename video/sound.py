@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """The intro video's sound, from the cues intro.html?cues saves (work/cues.json: every line of the voice-over, each
-part of the film, and the little sounds, at their seconds): the voice-over, said by macOS's own `say`; little sounds
+part of the film, and the little sounds, at their seconds): the voice-over, said by Kokoro (voice.py: an open source
+voice model that runs on this computer); little sounds
 (hops, landings, pops as things appear, bells for each bolt, chimes, a soft whoosh between scenes); and music, happy
 and calm, made here from sine waves and noise with the instruments in instruments.py: nothing to
 license. -> work/sound.wav and work/sound.m4a (AAC), for mux.swift.
 
-    python3 video/sound.py [--voice "Joelle (Enhanced)"] [--rate 160]
+    video/venv/bin/python video/sound.py [--voice af_heart] [--speed 1.0]
 
-Clear speech: the voice is a little slower (160 words a minute, faster only for a line that must), cleaned up below
+Clear speech: the voice at its own pace (speed 1.0, faster only for a line that must, up to MAX_SPEED), cleaned up below
 90 Hz and given more presence (2-6 kHz, where the consonants are). While it speaks, the music and the little sounds
 are turned well down, and more again in the speech range (0.7-5 kHz), so bells and chimes never cover words.
 Made-up words are said from a spelling the voice reads well (SAY_AS); the screen keeps the real ones. The voice says
@@ -16,16 +17,17 @@ a shorter script written for the ear (SPOKEN), not the written lines.
 The music: 104 beats a minute in C major (C, Am, F, G); a ukulele, a pad, bass and soft drums; bells when the book
 opens, online and at the end; it ends on a last chord as the last words are said ("end" in the cues) and rings out.
 """
-import argparse, json, os, subprocess, tempfile, wave
+import argparse, json, os, subprocess, wave
 import numpy as np
-from instruments import SR, TAIL, band, bass, bell, hz, kick, pad, pluck, read_wav, shaker, times, compress, clap
+from instruments import SR, TAIL, band, bass, bell, hz, kick, pad, pluck, shaker, times, compress, clap
+from voice import speak
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.path.join(HERE, "work")
 CUES = json.load(open(os.path.join(WORK, "cues.json")))
 LENGTH = CUES["length"]
 N = int(SR * LENGTH)
-MAX_RATE = 200
+MAX_SPEED = 1.25
 rng = np.random.default_rng(12)
 AT = lambda kind: [c for c in CUES["cues"] if c["kind"] == kind]
 
@@ -97,14 +99,11 @@ SPOKEN = {
 }
 
 
-def say(text, voice, rate, tmp):
+def say(text, voice, speed):
     text = SPOKEN.get(text, text)
     for w, how in SAY_AS.items():
         text = text.replace(w, how)
-    path = os.path.join(tmp, "line.wav")
-    subprocess.run(["say", "-v", voice, "-r", str(rate), "--file-format=WAVE", "--data-format=LEI16@48000",
-                    "-o", path, text], check=True)
-    x = read_wav(path)
+    x = speak(text, voice, speed)
     loud = np.nonzero(np.abs(x) > 0.004)[0]
     return x[max(0, loud[0] - 240): loud[-1] + 2400] if len(loud) else x
 
@@ -112,27 +111,26 @@ def say(text, voice, rate, tmp):
 SAID = []     # each line as it was said: start, length, words (-> work/said.json, for clarity.py)
 
 
-def voice_over(voice, rate):
+def voice_over(voice, speed):
     track = np.zeros(N)
     lines = AT("say")
     print(f"Voice-over ({voice}):")
     late = []
-    with tempfile.TemporaryDirectory() as tmp:
-        for k, c in enumerate(lines):
-            at, text = c["t"], c["words"]
-            room = (lines[k + 1]["t"] if k + 1 < len(lines) else LENGTH - 0.8) - at - 0.2
-            r = rate
-            x = say(text, voice, r, tmp)
-            while len(x) / SR > room and r < MAX_RATE:
-                r = min(MAX_RATE, r + 8)
-                x = say(text, voice, r, tmp)
-            fits = len(x) / SR <= room
-            if not fits:
-                late.append(text)
-            print(f"  {at:6.2f} s  {len(x) / SR:5.2f} of {room:5.2f} s  {r} wpm  {'' if fits else 'TOO LONG  '}{SPOKEN.get(text, text)[:72]}")
-            i = int(at * SR)
-            track[i:i + len(x)] += (x * TAIL(len(x)))[:N - i]
-            SAID.append({"t": at, "length": round(len(x) / SR, 3), "words": SPOKEN.get(text, text)})
+    for k, c in enumerate(lines):
+        at, text = c["t"], c["words"]
+        room = (lines[k + 1]["t"] if k + 1 < len(lines) else LENGTH - 0.8) - at - 0.2
+        v = speed
+        x = say(text, voice, v)
+        while len(x) / SR > room and v < MAX_SPEED:
+            v = min(MAX_SPEED, round(v + 0.05, 2))
+            x = say(text, voice, v)
+        fits = len(x) / SR <= room
+        if not fits:
+            late.append(text)
+        print(f"  {at:6.2f} s  {len(x) / SR:5.2f} of {room:5.2f} s  {v:.2f}x  {'' if fits else 'TOO LONG  '}{SPOKEN.get(text, text)[:72]}")
+        i = int(at * SR)
+        track[i:i + len(x)] += (x * TAIL(len(x)))[:N - i]
+        SAID.append({"t": at, "length": round(len(x) / SR, 3), "words": SPOKEN.get(text, text)})
     if late:
         print("These lines run into the next one:", *late, sep="\n  ")
     track = band(track, 90)                                          # no rumble
@@ -317,10 +315,10 @@ def write_wav(path, x):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--voice", default="Joelle (Enhanced)")
-    ap.add_argument("--rate", type=int, default=160)
+    ap.add_argument("--voice", default="af_heart")
+    ap.add_argument("--speed", type=float, default=1.0)
     a = ap.parse_args()
-    voice = voice_over(a.voice, a.rate)
+    voice = voice_over(a.voice, a.speed)
     json.dump(SAID, open(os.path.join(WORK, "said.json"), "w"), indent=1)
     write_wav(os.path.join(WORK, "voice.wav"), np.stack([voice, voice]))
     print("Little sounds, music...")

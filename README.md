@@ -25,8 +25,8 @@ the video aren't kept in this repository: they're built from it, and the website
   `node online/dev/harness.mjs mazes map`). `QUESTS.md` says how to write a quest.
   `python3 online/make-site-copy.py "<website checkout>/public/quests"` copies them into the website
   (LightningPiggy/website), with a COPY.md naming the commit the copy was made from.
-- `video/`: the intro video, drawn frame by frame by `intro.html`, with a voice-over by macOS's `say` and music made
-  from sine waves and noise (`sound.py`). Its README says how to make it again.
+- `video/`: the intro video, drawn frame by frame by `intro.html`, with a voice-over by Kokoro, an open source voice model
+  (Apache 2.0, `voice.py`), and music made from sine waves and noise (`sound.py`). Its README says how to make it again.
 
 ## Licence
 

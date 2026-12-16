@@ -27,10 +27,13 @@ Lightning Piggy Quests (the online quests).
 - `serve.py`: serves the project folder on http://127.0.0.1:8768 and saves the frames, stills and cues it's sent.
 - `render.mjs`: opens `intro.html` in headless Brave and waits until it has saved what was asked.
 - `capture.mjs`: takes the phone screenshots of the real quests (`../online`) into `assets/quests/`.
-- `sound.py`: the voice-over (macOS `say`, voice "Joelle (Enhanced)"), little sounds and music, from `work/cues.json`.
-  The voice reads a script written for the ear (`SPOKEN`), not the lines in `intro.html`.
+- `sound.py`: the voice-over, little sounds and music, from `work/cues.json`. The voice reads a script written for
+  the ear (`SPOKEN`), not the lines in `intro.html`; made-up words are said from a spelling it reads well (`SAY_AS`).
+- `voice.py`: the voice, Kokoro (https://huggingface.co/hexgrad/Kokoro-82M), an open source voice model (Apache 2.0)
+  that runs on this computer, with its voice "af_heart". It needs the video's own Python, `video/venv` (below).
 - `clarity.py`, `transcribe.swift`: how clearly each spoken word comes through, by macOS's on-device speech
-  recogniser: `clarity.py voice`, `mix`, `hard [dB]` (music louder, small speaker) or `raw VOICE RATE "line"`.
+  recogniser: `clarity.py voice`, `mix`, `hard [dB]` (music louder, small speaker) or `raw VOICE SPEED "line"`.
+  Each line is cut with 50 ms before it, so a first "And" can be missed by the check, not by a listener.
   `instruments.py`: the music's instruments, made from sine waves and noise (nothing to license).
 - `encode.swift`, `mux.swift`: frames to MP4, then picture and sound together (macOS's AVFoundation).
 - `sheet.py`: contact sheets of the stills, to look at.
@@ -44,10 +47,13 @@ Lightning Piggy Quests (the online quests).
 From the project folder. Brave is needed, and the book built first (`generator/`: `setup.sh`, then `book.py`), as
 `intro.html` draws the heroes coloured in and as line art from the generator's `cache/`:
 
+    uv venv --python 3.12 video/venv              # the voice's own Python, once (Kokoro needs 3.10 to 3.12)
+    uv pip install --python video/venv/bin/python kokoro numpy \
+      "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
     node video/capture.mjs                       # only if the quests changed
     node video/render.mjs cues                   # the sound's cues
-    generator/venv/bin/python video/sound.py     # work/sound.m4a
-    generator/venv/bin/python video/clarity.py mix   # every word heard? (aim: 100%)
+    video/venv/bin/python video/sound.py         # work/sound.m4a (the first time, the voice model is fetched)
+    video/venv/bin/python video/clarity.py mix   # every word heard? (aim: 100%)
     node video/render.mjs save                   # every frame into video/work/frames/ (a few minutes)
     cd video && swiftc -O encode.swift -o work/encode && swiftc -O mux.swift -o work/mux
     work/encode work/frames work/video.mp4 8 105.5     # 1.5 s title card + the 104 s film

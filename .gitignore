@@ -11,6 +11,7 @@ generator/cache/
 generator/new/*/out/
 generator/previews/
 video/work/
+video/venv/
 __pycache__/
 *.pyc
 
