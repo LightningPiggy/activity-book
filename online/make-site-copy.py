@@ -59,7 +59,7 @@ STRIP = [
     ("core.js", "the live-reload start", r"    if \(hot && hot\.ready\) hot\.ready\(start\); else start\(hot && hot\.data \|\| \{\}\);\n", "    start({});\n"),
 ]
 DEV = re.compile(r"claude", re.I)  # nothing of the design tool may be left
-PERSONAL_RE = re.compile("|".join(rf"(?<![^\W\d_]){re.escape(v)}(?![^\W\d_])" for v in PERSONAL), re.I)
+PERSONAL_RE = re.compile("|".join(rf"(?<![^\W\d_]){re.escape(v)}(?![^\W\d_])" for v in PERSONAL) or r"(?!)", re.I)  # (?!): no names, no match
 
 
 def source_commit():

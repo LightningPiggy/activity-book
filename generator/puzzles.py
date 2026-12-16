@@ -1,4 +1,5 @@
 """Deterministic puzzle generators: maze, word search, sudoku, crossword."""
+import codecs
 import random
 from collections import deque
 
@@ -48,6 +49,27 @@ def solve_maze(opened, start, end):
 
 
 # ---------------------------------------------------------------- word search
+# Rude and offensive words, in the four languages, that the letters of a grid must never spell, in any direction.
+# Written in ROT13 (A is N, B is O...); online/quests/words.js has the same list.
+NEVER = codecs.decode((
+    "ABAPR AHGGR AHQR ANMV ARTEB ARTRE AVT CBBC CBEA CBYYN CEVPX CHFFL CHGB CHGN CNGGRE CNRQB CNXV CRAQRWB "
+    "CRAR CRAVF CREXRE CRQB CVAPUR CVF CVWN CVX CVZZRY ENCR EØI FCNFG FCNM FCVP FINAF FNH FPUJHPU FPURVF "
+    "FPUYNZCR FRZRA FUVG FVQN FXVQ FYHG FYNT GHEQ GJNG GRGN GVG IBGMR IRETN JNAX JVPUF MBEEN NAHF NEFPU NEFR "
+    "NFF OBBO OBYYR ONFGNEQ OVGPU PBAB PBBA PBPX PBWBA PENC PHAG PHYB PHZ PNOEBA PNPN PNTN PUBPUB PUVATN "
+    "PUVAX QLXR QNZA QVPX SBGMR SBYYN SHPX SHX SNT SVFFR SVPX TBBX TRVY UBER UBZB UHER URVY UVGYRE WBQR XANYQ "
+    "XARC XHFFR XNANXR XNPX XVXR XVYY XXX YBEG YHQRE ZBATB ZHFPUV ZHSS ZNEVPN ZNZBA ZVREQN"
+), "rot13").split()
+
+
+def spells(grid, w):
+    """Whether the grid's letters spell w in any of the eight directions."""
+    n = len(grid)
+    return any(all(0 <= y + dy * i < n and 0 <= x + dx * i < n and grid[y + dy * i][x + dx * i] == ch
+                   for i, ch in enumerate(w))
+               for y in range(n) for x in range(n) if grid[y][x] == w[0]
+               for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
+
+
 def make_wordsearch(words, size, seed, dirs, filler=None):
     rnd = random.Random(seed)
     for attempt in range(2000):
@@ -82,10 +104,14 @@ def make_wordsearch(words, size, seed, dirs, filler=None):
             placed[w] = (x, y, dx, dy)
         if ok:
             letters = filler or "ABCDEFGHIJKLMNOPRSTUVWY"
-            for y in range(size):
-                for x in range(size):
-                    if grid[y][x] is None:
-                        grid[y][x] = rnd.choice(letters)
+            empty = [(x, y) for y in range(size) for x in range(size) if grid[y][x] is None]
+            for _ in range(200):     # new letters around the same words until none of them spell a word in NEVER
+                for x, y in empty:
+                    grid[y][x] = rnd.choice(letters)
+                if not any(spells(grid, w) for w in NEVER):
+                    break
+            else:
+                raise RuntimeError("word search: the letters always spell a word in NEVER")
             # make sure no word appears twice by accident (cheap check on forward rows)
             return grid, placed
         seed += 1

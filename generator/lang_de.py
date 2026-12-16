@@ -465,7 +465,7 @@ TR = {
     'b) Era 3:':
         'b) Ära 3:',
     'Did you know? A well-shuffled pack of cards is almost certainly in an order that has never existed before! Huge random numbers keep Bitcoin keys safe.':
-        'Schon gewusst? Ein gut gemischtes Kartenspiel liegt fast sicher in einer Reihenfolge, die es noch nie gab! Riesige Zufallszahlen schützen Bitcoin-Schlüssel.',
+        'Schon gewusst? Gut gemischte Karten liegen fast sicher in einer ganz neuen Reihenfolge! Riesige Zufallszahlen schützen Bitcoin-Schlüssel.',
     'Piglet Treasure Map':
         'Piglet-Schatzkarte',
     'Map reading':

@@ -45,6 +45,23 @@ export default async (t, lang) => {
   t.eq(low(`${L.title}: ${L.tricky}`), low(tr("Word Search: Brain-Buster")), "brain-buster label is the book's");
   if (lang !== "en") t.ok(L.side.includes(tr("The White Rabbit")), "White Rabbit named as in the book");
 
+  // no grid may spell a rude or offensive word, in any direction: the list works, it is the printed book's too
+  // (generator/puzzles.py), no word to find holds one, and none is in the first 300 puzzles of each level
+  const rot = s => s.replace(/[A-Z]/g, c => String.fromCharCode((c.charCodeAt(0) - 52) % 26 + 65));
+  const pz = fs.readFileSync(path.join(GEN, "puzzles.py"), "utf8"), from = pz.indexOf("NEVER = ");
+  t.eq(q.never, rot(words(pz.slice(from, pz.indexOf('"rot13"', from))).join("")).split(" "), "the list is the printed book's");
+  t.ok(q.never.length > 100 && q.never.every(w => /^[A-ZÆØÅ]{3,}$/.test(w)), "the list is read");
+  const lines = g => { const n = g.length, out = []; for (let k = 0; k < n; k++) { out.push(g[k], g.map(r => r[k]).join("")); }
+    for (let d = 1 - n; d < n; d++) { let a = "", b = ""; for (let y = 0; y < n; y++) { a += g[y][y + d] || ""; b += g[y][n - 1 - y - d] || ""; } out.push(a, b); }
+    return out.flatMap(l => [l, [...l].reverse().join("")]); };
+  for (const w of [...L.easyW, ...L.hardW]) for (const l of [w, [...w].reverse().join("")]) t.ok(!q.never.some(b => l.includes(b)), `${w} holds a word of the list`);
+  for (const mode of ["easy", "tricky"]) { t.reset(); t.click("mode", {v: mode}); for (let seed = 1; seed <= 300; seed++) {
+    t.state().seed = seed; const p = q.puzzle(t.ctx());
+    if (!t.ok(p, `${mode}/${seed}: puzzle generated`)) continue;
+    const all = lines(p.g), bad = q.never.filter(b => all.some(l => l.includes(b)));
+    t.ok(!bad.length, `${mode}/${seed}: the grid spells ${bad.length} word(s) of the list`);
+  } }
+
   for (const mode of ["easy", "tricky"]) for (const seed of [1, 2, 3]) {
     t.reset(); t.click("mode", {v: mode}); t.state().seed = seed;
     t.render();

@@ -2854,7 +2854,7 @@ def page_later(c):
     pcx = M + 50                      # piggy column centre
     mx0, mx1 = M + 112, W - M - 118   # middle column
     kx = W - M - 58                   # kite column centre
-    a_top, a_h = top - 2, 58          # path A box
+    a_top, a_h = top - 2, 62          # path A box
     st_w = (mx1 - mx0 - 3 * 8) / 4    # stepping stones
     st_h = 54
     st_y = bot + 4
@@ -2881,8 +2881,8 @@ def page_later(c):
     c.setFont("BodyB", 11)
     c.setFillColor(INK)
     lt = "Sats left:"
-    c.drawString(mx0 + 48, a_top - a_h + 9, lt)
-    answer_box(c, mx0 + 54 + pdfmetrics.stringWidth(lt, "BodyB", 11), a_top - a_h + 4, 46, 19)
+    c.drawString(mx0 + 48, a_top - a_h + 8, lt)
+    answer_box(c, mx0 + 54 + pdfmetrics.stringWidth(lt, "BodyB", 11), a_top - a_h + 3.5, 46, 17)
     # path B
     c.setFont("Title", 13)
     c.setFillColor(PURPLE)
