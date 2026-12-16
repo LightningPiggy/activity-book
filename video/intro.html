@@ -1,0 +1,594 @@
+<!doctype html>
+<!--
+The intro video: Lightning Piggy introduces the activity book (the PDF) and Lightning Piggy Quests (the online quests).
+1920 x 1080, 30 frames a second, every frame drawn here on a canvas, in the book's colours and fonts (Luckiest Guy and
+Andika). It uses the book's own pages (assets/book/, rendered from the PDF), phone screenshots of the real quests
+(assets/quests/, from capture.mjs) and the heroes from the book's generator (../generator/cache/).
+Served from the project folder by serve.py:
+
+    http://127.0.0.1:8768/video/intro.html?t=12.5          shows the frame at 12.5 s
+    http://127.0.0.1:8768/video/intro.html?play            plays it, as fast as it draws
+    http://127.0.0.1:8768/video/intro.html?stills=2,12.5   saves those seconds' frames into work/stills/, to look at
+    http://127.0.0.1:8768/video/intro.html?save            draws every frame into work/frames/ (the title card first)
+    http://127.0.0.1:8768/video/intro.html?save&from=30&to=40   only those seconds
+    http://127.0.0.1:8768/video/intro.html?cues            saves the sound's cues (work/cues.json) for sound.py
+    http://127.0.0.1:8768/video/intro.html?thumb           saves the video's cover picture (work/thumbnail.png)
+
+The words of the voice-over are in LINES; the scenes are in SCENES. sound.py makes the voice and music from the cues.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Intro video</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #202024; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+</style>
+</head>
+<body>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const W = 1920, H = 1080, FPS = 30;
+const PINK = "#FF2D95", PINK_D = "#B3006A", PURPLE = "#9B40FF", GOLD = "#FFD700", INK = "#1E1630", LILAC = "#F4EBFF",
+  CREAM = "#FFF6CC", GREEN = "#1B8A3A", SKY = "#7FDBFF";
+
+// ---------------------------------------------------------------- the words, and when they're said
+
+const LINES = [
+  [0.9, "Hello! It's me, Lightning Piggy!"],
+  [3.4, "I've made something new for you: a book to colour, puzzle and learn."],
+  [8.8, "The Lightning Piggy activity book: fifty-eight pages to print at home, for ages six to fourteen."],
+  [15.6, "Colour all the Lightning heroes, from Hodlnaut the space cat to Satoshi the owl."],
+  [22.8, "Find your way through mazes, hunt for hidden words, and crack a hero sudoku and a crossword."],
+  [30.6, "Learn how sats add up, break Satoshi's secret codes, and find out why a cypherpunk keeps private things private."],
+  [39.2, "Then invent your own hero, track your savings, and earn your Smart Saver certificate."],
+  [45.6, "In English, Danish, German and Spanish!"],
+  [50.8, "And now, the book has come alive online!"],
+  [56.6, "Lightning Piggy Quests: thirty-one quests to play on a phone, a tablet or a computer."],
+  [65.0, "Guide Piggy through the maze,"],
+  [68.6, "fill your favourite hero with colour,"],
+  [72.2, "solve the crossword,"],
+  [75.4, "and decide what's safe to share online."],
+  [80.5, "Every quest you finish earns a lightning bolt. Collect them all for your certificate!"],
+  [87.6, "No accounts, and no tracking: your nym, your bolts and your drawings stay on your own device."],
+  [94.8, "Print the book, play the quests, and learn about bitcoin together."],
+  [99.6, "Bitcoin savings for the next generation."],
+];
+const LENGTH = 104;
+const CARD = 1.5;     // the title card (the thumbnail) before the film: held, then fading into the first scene; ?save draws it
+
+// ---------------------------------------------------------------- loading
+
+for (const [file, family] of [["../generator/fonts/LuckiestGuy-Regular.ttf", "Luckiest"], ["../generator/fonts/Andika-Regular.ttf", "Andika"]]) {
+  document.fonts.add(await new FontFace(family, `url("${file}")`).load());
+}
+document.fonts.add(await new FontFace("Andika", `url("../generator/fonts/Andika-Bold.ttf")`, {weight: "700"}).load());
+await document.fonts.ready;
+
+const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("can't load " + src)); i.src = src; });
+const IMG = {};
+async function need(name, src) { IMG[name] = await load(src); }
+const HEROES = ["piggy", "hodlnaut", "satoshi", "hal", "rabbit", "torogoz", "dino", "lion", "penguin", "llama", "badger", "schifty", "love", "kiki", "rufus", "toby", "ubel", "chicken", "squirrel", "craig"];
+const BOOK = ["cover", "cover-da", "cover-de", "cover-es", "colour-piggy", "colour-hodlnaut", "colour-satoshi", "colour-hal", "colour-dino", "maze", "words", "sudoku", "crossword",
+  "codes", "privacy", "maths", "magic", "map", "invent", "tracker", "certificate", "spot", "dots", "story", "works", "shadows", "count"];
+const SHOTS = ["home-full", "home-top", "home-da-top", "cert-top", "privacy-0", "privacy-1", "words-1", "sudoku-0", "codes-0", "map-0", "spot-0", "pips-0",
+  ...Array.from({length: 13}, (_, k) => "maze-" + String(k).padStart(2, "0")), ...[0, 1, 2, 4].map(k => "colour-0" + k),
+  ...Array.from({length: 8}, (_, k) => "cross-0" + k)];
+await Promise.all([
+  ...HEROES.map(k => need(k, `../generator/cache/${k}_colour.png`)),
+  ...["hodlnaut", "satoshi"].map(k => need(k + "-line", `../generator/cache/${k}_line.png`)),
+  ...BOOK.map(k => need("book-" + k, `assets/book/${k}.png`)),
+  ...SHOTS.map(k => need("q-" + k, `assets/quests/${k}.png`)),
+  need("logo", "assets/lightningpiggy-logo.svg"),
+]);
+
+// ---------------------------------------------------------------- little helpers
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const outCubic = x => 1 - Math.pow(1 - clamp(x), 3);
+const inOut = x => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const backOut = x => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, s) => a + (b - a) * s;
+const during = (t, from, to, fade = 0.5) => outCubic((t - from) / fade) * (1 - smooth((t - to) / fade));
+const pop = (t, at, dur = 0.45) => backOut((t - at) / dur);
+function seeded(seed) {
+  return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+}
+
+function font(size, kind = "title") { return kind === "title" ? `${size}px Luckiest` : `${kind === "bold" ? 700 : 400} ${size}px Andika`; }
+// text with the book's title look: a coloured fill and a darker drop under it
+function title(g, s, x, y, size, o = {}) {
+  const a = o.a ?? 1; if (a <= 0.001) return;
+  g.save(); g.globalAlpha *= a; g.font = font(size, o.kind || "title"); g.textAlign = o.align || "center"; g.textBaseline = "alphabetic";
+  const dy = (1 - a) * 0.35 * size;
+  if (o.shadow !== false && (o.kind || "title") === "title") { g.fillStyle = o.shadowColour || INK; g.fillText(s, x, y + dy + size * 0.07); }
+  if (o.stroke) { g.lineWidth = o.stroke; g.strokeStyle = o.strokeColour || INK; g.lineJoin = "round"; g.strokeText(s, x, y + dy); }
+  g.fillStyle = o.colour || PINK; g.fillText(s, x, y + dy);
+  g.restore();
+}
+function textWidth(g, s, size, kind = "title") { g.save(); g.font = font(size, kind); const w = g.measureText(s).width; g.restore(); return w; }
+// wrapped body text, centred or left; returns the height used
+function para(g, s, x, y, maxW, size, o = {}) {
+  g.save(); g.font = font(size, o.kind || "regular"); g.fillStyle = o.colour || INK; g.textAlign = o.align || "left"; g.globalAlpha *= o.a ?? 1;
+  const words = s.split(" "), lines = []; let line = "";
+  for (const w of words) { const tryL = line ? line + " " + w : w; if (g.measureText(tryL).width > maxW && line) { lines.push(line); line = w; } else line = tryL; }
+  lines.push(line);
+  lines.forEach((l, i) => g.fillText(l, x, y + i * size * 1.25));
+  g.restore();
+  return lines.length * size * 1.25;
+}
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+
+// a lightning bolt, centred at x, y, height h
+function bolt(g, x, y, h, fill = GOLD, rot = 0) {
+  const s = h / 34;
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.translate(-13, -17);
+  g.beginPath(); g.moveTo(16, 1); g.lineTo(3, 19); g.lineTo(11, 19); g.lineTo(7, 33); g.lineTo(23, 13); g.lineTo(15, 13); g.lineTo(20, 1); g.closePath();
+  g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.lineJoin = "round"; g.stroke();
+  g.restore();
+}
+function coin(g, x, y, r, rot = 0) {
+  g.save(); g.translate(x, y); g.scale(Math.max(0.15, Math.abs(Math.cos(rot))), 1);
+  g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fillStyle = "#FF9F1C"; g.fill(); g.lineWidth = r * 0.12; g.strokeStyle = INK; g.stroke();
+  g.beginPath(); g.arc(0, 0, r * 0.72, 0, Math.PI * 2); g.fillStyle = GOLD; g.fill();
+  g.fillStyle = "#B36B00"; g.font = font(r * 0.9); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("S", 0, r * 0.06);
+  g.restore();
+}
+function sparkle(g, x, y, r, a = 1, colour = "#FFFFFF") {
+  if (a <= 0) return;
+  g.save(); g.globalAlpha *= a; g.translate(x, y); g.fillStyle = colour; g.beginPath();
+  for (let k = 0; k < 8; k++) { const ang = k * Math.PI / 4, rr2 = k % 2 ? r * 0.28 : r; g.lineTo(Math.cos(ang) * rr2, Math.sin(ang) * rr2); }
+  g.closePath(); g.fill(); g.restore();
+}
+
+// an image fitted into a box of height h, its bottom centre at x, y, with an optional squash
+function hero(g, key, x, y, h, o = {}) {
+  const im = IMG[key]; if (!im) return;
+  const w = h * im.width / im.height, sq = o.squash || 0, a = o.a ?? 1;
+  if (a <= 0.001) return;
+  g.save(); g.globalAlpha *= a; g.translate(x, y); if (o.rot) g.rotate(o.rot); if (o.flip) g.scale(-1, 1);
+  g.scale(1 + sq * 0.5, 1 - sq);
+  if (o.shadow !== false) { g.save(); g.globalAlpha *= 0.18; g.fillStyle = INK; g.beginPath(); g.ellipse(0, 0, w * 0.38, h * 0.045, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+  g.drawImage(im, -w / 2, -h - (o.lift || 0), w, h);
+  g.restore();
+}
+// a hop: height above the ground and squash, for a hop that starts at `at` and lasts `dur`
+function hopAt(t, at, dur = 0.55, height = 70) {
+  const u = (t - at) / dur;
+  if (u < -0.12 || u > 1.18) return {lift: 0, squash: 0};
+  if (u < 0) return {lift: 0, squash: 0.12 * Math.sin(Math.PI * (u + 0.12) / 0.12)};          // crouch
+  if (u > 1) return {lift: 0, squash: 0.14 * Math.sin(Math.PI * (u - 1) / 0.18)};              // land
+  return {lift: height * 4 * u * (1 - u), squash: -0.06 * Math.sin(Math.PI * u)};
+}
+// a page of the book: an image with a white border, a soft shadow and a tilt; centre x, y, height h
+function page(g, key, x, y, h, o = {}) {
+  const im = IMG["book-" + key]; if (!im) return;
+  const a = o.a ?? 1; if (a <= 0.001) return;
+  const w = h * im.width / im.height;
+  g.save(); g.globalAlpha *= a; g.translate(x, y); g.rotate(o.rot || 0); g.scale(o.scale ?? 1, o.scale ?? 1);
+  g.shadowColor = "rgba(30,22,48,0.28)"; g.shadowBlur = 30; g.shadowOffsetY = 14;
+  g.fillStyle = "#FFFFFF"; g.fillRect(-w / 2, -h / 2, w, h);
+  g.shadowColor = "transparent";
+  g.drawImage(im, -w / 2, -h / 2, w, h);
+  if (o.ring) { g.lineWidth = 10; g.strokeStyle = o.ringColour || PINK; g.globalAlpha *= o.ring; rr(g, -w / 2 - 12, -h / 2 - 12, w + 24, h + 24, 18); g.stroke(); }
+  g.restore();
+}
+// a phone: a dark frame with rounded corners and the screenshot `shot` (scrolled down by `scroll` of its own pixels)
+const PH_W = 430, PH_H = PH_W * 844 / 390;
+function phone(g, x, y, shot, o = {}) {
+  const s = o.scale ?? 1, a = o.a ?? 1; if (a <= 0.001) return;
+  const w = PH_W, h = PH_H, bez = 16;
+  g.save(); g.globalAlpha *= a; g.translate(x, y); g.rotate(o.rot || 0); g.scale(s, s);
+  g.shadowColor = "rgba(30,22,48,0.35)"; g.shadowBlur = 50; g.shadowOffsetY = 22;
+  rr(g, -w / 2 - bez, -h / 2 - bez, w + bez * 2, h + bez * 2, 64); g.fillStyle = INK; g.fill();
+  g.shadowColor = "transparent";
+  g.save(); rr(g, -w / 2, -h / 2, w, h, 48); g.clip(); g.fillStyle = "#FFFFFF"; g.fillRect(-w / 2, -h / 2, w, h);
+  const draw = (key, alpha, scroll) => {
+    const im = IMG["q-" + key]; if (!im || alpha <= 0.001) return;
+    const k = w / im.width, sh = Math.min(im.height, h / k);
+    g.save(); g.globalAlpha *= alpha;
+    g.drawImage(im, 0, scroll || 0, im.width, sh, -w / 2, -h / 2, w, sh * k);
+    g.restore();
+  };
+  draw(shot, 1, o.scroll);
+  if (o.next) draw(o.next, o.mix ?? 0, o.nextScroll ?? o.scroll);
+  if (o.tap) { const [tx, ty, ta] = o.tap; if (ta > 0 && ta < 1) { g.beginPath(); g.arc(tx - w / 2, ty - h / 2, 18 + 40 * ta, 0, Math.PI * 2); g.fillStyle = `rgba(155,64,255,${0.45 * (1 - ta)})`; g.fill(); } }
+  g.restore();
+  rr(g, -46, -h / 2 + 10, 92, 24, 12); g.fillStyle = INK; g.fill();                       // the camera notch
+  g.restore();
+}
+// a rounded pill with words in it
+function pill(g, s, x, y, size, o = {}) {
+  const a = o.a ?? 1; if (a <= 0.001) return;
+  const w = textWidth(g, s, size, o.kind || "bold") + size * 1.3, h = size * 1.7, sc = o.scale ?? 1;
+  g.save(); g.globalAlpha *= a; g.translate(x, y); g.scale(sc, sc);
+  rr(g, -w / 2, -h / 2, w, h, h / 2); g.fillStyle = o.fill || "#FFFFFF"; g.fill(); g.lineWidth = 5; g.strokeStyle = INK; g.stroke();
+  g.fillStyle = o.colour || INK; g.font = font(size, o.kind || "bold"); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(s, 0, size * 0.04);
+  if (o.icon === "bolt") bolt(g, -w / 2 + size * 0.2, 0, size * 1.2);
+  g.restore();
+}
+
+// ---------------------------------------------------------------- backgrounds
+
+const confetti = (() => { const r = seeded(5); return Array.from({length: 26}, () => ({x: r() * W, y: r() * H, s: 18 + r() * 26, sp: 8 + r() * 14, rot: r() * 6, k: r() < 0.5 ? "bolt" : "coin", ph: r() * 6})); })();
+function sky(g, t, top = LILAC, bottom = "#FFE6F3") {
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, top); gr.addColorStop(1, bottom);
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.save(); g.globalAlpha = 0.22;
+  for (const c of confetti) {
+    const y = (c.y - t * c.sp) % (H + 80); const yy = y < -40 ? y + H + 80 : y;
+    if (c.k === "bolt") bolt(g, c.x + Math.sin(t * 0.6 + c.ph) * 14, yy, c.s, GOLD, Math.sin(t * 0.5 + c.ph) * 0.4);
+    else coin(g, c.x + Math.sin(t * 0.6 + c.ph) * 14, yy, c.s * 0.45, t * 1.3 + c.ph);
+  }
+  g.restore();
+}
+function pinkBand(g, t, y0 = 0, h = 170) {
+  g.fillStyle = PINK; g.fillRect(0, y0, W, h);
+  g.save(); g.globalAlpha = 0.14; for (let k = 0; k < 12; k++) bolt(g, (k * 190 + t * 30) % (W + 200) - 100, y0 + h / 2, h * 0.7, "#FFFFFF", 0.2); g.restore();
+}
+function grass(g, y) {
+  g.fillStyle = "#C9F0B4"; g.beginPath(); g.moveTo(0, y);
+  for (let x = 0; x <= W; x += 60) g.quadraticCurveTo(x + 30, y - 18, x + 60, y);
+  g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
+  g.fillStyle = "#A8E08C"; g.fillRect(0, y + 40, W, H - y - 40);
+}
+
+// ---------------------------------------------------------------- the scenes: [from, to, draw(g, t)] (t: seconds in the film)
+
+const SCENES = [];
+const scene = (from, to, part, draw) => SCENES.push({from, to, part, draw});
+
+// 1. Hello: Piggy hops in; the book's name pops up
+scene(0, 8.6, "hello", (g, t) => {
+  sky(g, t); grass(g, 860);
+  const hops = [0.25, 0.85, 1.45];
+  const x = t < 2.1 ? lerp(-200, 560, outCubic((t - 0.1) / 1.95)) : 560;
+  let lift = 0, squash = 0; for (const at of hops) { const h = hopAt(t, at, 0.55, 90); lift += h.lift; squash += h.squash; }
+  const wave = during(t, 2.0, 99, 0.3) * Math.sin(t * 7) * 0.04 * (t < 4 ? 1 : 0);
+  hero(g, "piggy", x, 900, 560, {lift, squash, rot: wave});
+  // the friends peek in, one by one
+  [["hodlnaut", 1460, 4.6], ["satoshi", 1660, 5.0], ["rabbit", 1260, 5.4], ["hal", 1840, 5.8]].forEach(([k, hx, at]) => {
+    const p = pop(t, at, 0.5), hp = hopAt(t, at + 0.9, 0.45, 40);
+    if (t > at) hero(g, k, hx, 900 + (1 - p) * 260, 260, {lift: hp.lift, squash: hp.squash});
+  });
+  // the name
+  const a1 = pop(t, 3.4, 0.5), a2 = pop(t, 3.9, 0.5), a3 = pop(t, 4.4, 0.5);
+  g.save(); g.translate(1360, 250);
+  title(g, "Colour,", 0, -110, 120 * a1, {a: clamp(a1)});
+  title(g, "Puzzle", 0, 30, 120 * a2, {a: clamp(a2), colour: PURPLE});
+  title(g, "& Learn!", 0, 190, 150 * a3, {a: clamp(a3), colour: GOLD});
+  g.restore();
+  g.save(); g.globalAlpha = during(t, 0.4, 99, 0.6); g.drawImage(IMG.logo, 60, 40, 330, 330 * IMG.logo.height / IMG.logo.width); g.restore();
+});
+
+// 2. The book: the cover, and its pages fanning out
+const FAN = ["story", "colour-hal", "maze", "codes", "map", "certificate"];
+scene(8.3, 15.5, "book", (g, t) => {
+  sky(g, t);
+  const u = t - 8.3;
+  FAN.forEach((k, i) => {
+    const s = outCubic((u - 0.8 - i * 0.12) / 0.9), ang = (i - (FAN.length - 1) / 2) * 0.16 * s;
+    page(g, k, 760 + Math.sin(ang) * 480 * s, 590 - Math.cos(ang) * 60 * s + (1 - s) * 30, 640, {rot: ang, a: clamp(s * 2)});
+  });
+  page(g, "cover", 760, 600 + (1 - outCubic(u / 0.8)) * 700, 700, {rot: -0.03});
+  pill(g, "58 pages", 1540, 330, 54, {fill: GOLD, scale: pop(t, 9.4), a: clamp(pop(t, 9.4))});
+  pill(g, "Ages 6 to 14", 1530, 520, 54, {fill: SKY, scale: pop(t, 10.5), a: clamp(pop(t, 10.5))});
+  pill(g, "Print at home", 1560, 710, 54, {scale: pop(t, 13.1), a: clamp(pop(t, 13.1))});
+  hero(g, "piggy", 1700, 1060, 260, {...hopAt(t, 13.6, 0.5, 50)});
+});
+
+// 3. Colouring: a hero's lines fill with colour, as if by brush
+function colourIn(g, key, x, y, h, p) {          // p 0..1: how much is coloured, a soft circle growing from the middle
+  const line = IMG[key + "-line"], col = IMG[key], w = h * col.width / col.height;
+  g.save(); g.fillStyle = "#FFFFFF"; rr(g, x - w / 2 - 30, y - h / 2 - 30, w + 60, h + 60, 30); g.fill(); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(); g.restore();
+  g.drawImage(line, x - w / 2, y - h / 2, w, h);
+  if (p > 0) {
+    g.save(); g.beginPath(); g.arc(x, y + h * 0.1, Math.max(w, h) * 0.75 * inOut(p), 0, Math.PI * 2); g.clip();
+    g.drawImage(col, x - w / 2, y - h / 2, w, h); g.restore();
+    // the crayon, going round the edge of the colour
+    const ang = p * 14, rad = Math.max(w, h) * 0.75 * inOut(p);
+    if (p < 0.98) { const cx = x + Math.cos(ang) * Math.min(rad, w * 0.45), cy = y + h * 0.1 + Math.sin(ang) * Math.min(rad, h * 0.45); crayon(g, cx, cy); }
+  }
+}
+function crayon(g, x, y) {
+  g.save(); g.translate(x, y); g.rotate(-0.7);
+  g.fillStyle = PINK; g.strokeStyle = INK; g.lineWidth = 4; rr(g, 0, -16, 150, 32, 8); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(0, -16); g.lineTo(-34, 0); g.lineTo(0, 16); g.closePath(); g.fillStyle = "#F4D6A0"; g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(-22, -6); g.lineTo(-34, 0); g.lineTo(-22, 6); g.closePath(); g.fillStyle = PINK; g.fill();
+  g.restore();
+}
+scene(15.2, 22.7, "colour", (g, t) => {
+  sky(g, t, CREAM, "#FFE6F3");
+  title(g, "Colour the heroes!", W / 2, 150, 96, {a: pop(t, 15.5)});
+  page(g, "colour-piggy", 330, 610, 600, {rot: -0.06, a: clamp((t - 15.3) * 2)});
+  page(g, "colour-dino", 1600, 620, 600, {rot: 0.06, a: clamp((t - 15.5) * 2)});
+  const first = t < 19.3;                               // as the voice names them: Satoshi (17.4 s), then Hodlnaut (19.2 s)
+  const k = first ? "satoshi" : "hodlnaut", st = first ? 16.0 : 19.4, named = first ? 17.3 : 19.2;
+  const p = clamp((t - st) / 2.6);
+  const a = first ? 1 - smooth((t - 19.0) / 0.3) : smooth((t - 19.1) / 0.3);
+  g.save(); g.globalAlpha = a; colourIn(g, k, W / 2, 620, 640, p); g.restore();
+  title(g, first ? "Satoshi" : "Hodlnaut", W / 2, 1030, 70, {a: a * clamp((t - named) * 3), colour: PURPLE, shadowColour: INK});
+});
+
+// 4. Puzzles: four pages, each lit up as it's named
+const PUZ = [["maze", 23.0, "Mazes"], ["words", 24.6, "Word search"], ["sudoku", 26.6, "Sudoku"], ["crossword", 27.9, "Crossword"]];
+scene(22.4, 30.6, "puzzles", (g, t) => {
+  sky(g, t);
+  title(g, "Puzzles!", W / 2, 150, 110, {a: pop(t, 22.6)});
+  PUZ.forEach(([k, at, label], i) => {
+    const x = 300 + i * 440, s = outCubic((t - 22.6 - i * 0.15) / 0.7), lit = during(t, at, at + 1.6, 0.25);
+    page(g, k, x, 600 + (1 - s) * 600 - lit * 30, 520, {rot: (i % 2 ? 0.04 : -0.04) * (1 - lit), scale: 1 + 0.1 * lit, ring: lit});
+    title(g, label, x, 950, 52, {a: clamp(s), colour: lit > 0.3 ? PINK : PURPLE, shadow: false});
+  });
+  hero(g, "rabbit", 1840, 1075, 220, {...hopAt(t, 24.6, 0.45, 50)});
+});
+
+// 5. Learning: sats maths, Satoshi's codes, privacy
+function decode(g, from, to, x, y, size, p) {      // letters flip from the secret code to the message
+  const n = to.length, w = size * 0.82;
+  g.save(); g.font = font(size); g.textAlign = "center"; g.textBaseline = "middle";
+  for (let i = 0; i < n; i++) {
+    if (to[i] === " ") continue;
+    const k = clamp(p * (n + 6) - i, 0, 1), flip = Math.abs(Math.cos(k * Math.PI)), show = k > 0.5 ? to[i] : from[i];
+    const cx = x + (i - (n - 1) / 2) * w;
+    g.save(); g.translate(cx, y); g.scale(1, Math.max(0.05, flip));
+    rr(g, -w * 0.45, -size * 0.6, w * 0.9, size * 1.2, 10); g.fillStyle = k > 0.5 ? GOLD : "#FFFFFF"; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+    g.fillStyle = INK; g.fillText(show, 0, size * 0.05); g.restore();
+  }
+  g.restore();
+}
+const shiftCode = (s, k) => s.replace(/[A-Z]/g, c => String.fromCharCode((c.charCodeAt(0) - 65 + k + 26) % 26 + 65));
+scene(30.3, 39.0, "learn", (g, t) => {
+  sky(g, t);
+  title(g, "Learn as you play", W / 2, 150, 96, {a: pop(t, 30.5)});
+  // sats add up: coins dropping into a pile (30.6 ->)
+  const cA = during(t, 30.4, 39.5);
+  page(g, "maths", 330, 600, 560, {rot: -0.05, a: cA});
+  const r = seeded(3);
+  for (let k = 0; k < 14; k++) {
+    const at = 30.9 + k * 0.17, d = clamp((t - at) / 0.5), x0 = 330 + (r() - 0.5) * 220, y0 = 960 - Math.floor(k / 5) * 34 - (k % 5 === 0 ? 0 : 0);
+    if (t > at) coin(g, x0, lerp(-60, y0, outCubic(d)), 30, t * 4 + k);
+  }
+  // the codes (33.5 ->)
+  page(g, "codes", 960, 560, 560, {rot: 0.03, a: clamp((t - 31.7) * 2)});
+  const MSG = "SAVE YOUR SATS";
+  g.save(); g.globalAlpha = clamp((t - 32.0) * 3) * (1 - smooth((t - 38.6) / 0.4));
+  rr(g, 470, 830, 980, 130, 24); g.fillStyle = "rgba(255,255,255,0.92)"; g.fill();
+  decode(g, shiftCode(MSG, 3), MSG, 960, 895, 62, clamp((t - 32.4) / 2.2));
+  g.restore();
+  // privacy (36.0 ->)
+  page(g, "privacy", 1590, 600, 560, {rot: 0.06, a: clamp((t - 33.5) * 2)});
+  pill(g, "My nym: PinkPanther21", 1590, 960, 40, {fill: CREAM, scale: pop(t, 35.4), a: clamp(pop(t, 35.4))});
+});
+
+// 6. Create: invent a hero, a savings tracker, the certificate
+scene(38.7, 45.6, "create", (g, t) => {
+  sky(g, t, CREAM, LILAC);
+  page(g, "invent", 380, 600, 600, {rot: -0.07, a: clamp((t - 38.9) * 2), ring: during(t, 39.4, 40.8, 0.25)});
+  page(g, "tracker", 960, 590, 600, {rot: 0.02, a: clamp((t - 39.3) * 2)});
+  const c = outCubic((t - 41.3) / 0.8);
+  page(g, "certificate", 1540, 600, 600, {rot: lerp(0.08, 0, c), scale: 1 + 0.08 * c, ring: c * 0.9, ringColour: GOLD, a: clamp((t - 39.6) * 2)});
+  for (let k = 0; k < 10; k++) { const ang = k * 0.63 + t, d = 300 + 40 * Math.sin(t * 3 + k); sparkle(g, 1540 + Math.cos(ang) * d * 0.75, 600 + Math.sin(ang) * d, 26, c * (0.5 + 0.5 * Math.sin(t * 6 + k)), GOLD); }
+  title(g, "Make it yours!", W / 2, 150, 96, {a: pop(t, 39.0)});
+});
+
+// 7. Four languages: the covers deal out one by one, each with its name
+const COVERS = [["cover", "English", "#FFFFFF", 45.9], ["cover-da", "Dansk", GOLD, 46.5], ["cover-de", "Deutsch", SKY, 47.2], ["cover-es", "Español", "#FFB3D9", 48.0]];
+scene(45.3, 50.8, "langs", (g, t) => {
+  sky(g, t);
+  title(g, "Four languages!", W / 2, 150, 100, {a: pop(t, 45.5)});
+  COVERS.forEach(([k, label, fill, at], i) => {
+    const a = outCubic((t - at) / 0.6), x = 300 + i * 440, rot = [-0.05, 0.03, -0.03, 0.05][i];
+    page(g, k, x, 580 + (1 - a) * 700, 560, {rot, a: clamp(a * 2)});
+    pill(g, label, x, 940, 46, {fill, scale: pop(t, at + 0.3), a: clamp(pop(t, at + 0.3))});
+  });
+});
+
+// 8. Online: the cover flies into a phone
+scene(50.5, 56.3, "online", (g, t) => {
+  sky(g, t, "#2F1F3A", "#5B2A6E");
+  const u = inOut((t - 51.2) / 1.6);
+  page(g, "cover", lerp(960, 960, u), lerp(560, 560, u), lerp(700, 300, u), {rot: lerp(-0.04, 0.5, u), a: 1 - smooth((t - 52.4) / 0.5)});
+  const ph = outCubic((t - 52.2) / 0.9);
+  phone(g, 960, 610, "home-top", {scale: 0.2 + 0.58 * ph, a: clamp(ph * 3)});
+  for (let k = 0; k < 16; k++) { const ang = k * Math.PI / 8 + t * 0.3, d = 320 + 260 * ph; sparkle(g, 960 + Math.cos(ang) * d, 560 + Math.sin(ang) * d * 0.9, 30, clamp(ph * 2) * (1 - smooth((t - 55.0) / 1)), k % 2 ? GOLD : "#FFFFFF"); }
+  title(g, "Now online!", W / 2, 130, 110, {a: pop(t, 50.9), colour: GOLD, shadowColour: PINK_D});
+});
+
+// 9. The quest map: the phone scrolls through every quest
+scene(56.0, 64.8, "quests", (g, t) => {
+  sky(g, t);
+  pinkBand(g, t, 0, 200);
+  title(g, "Lightning Piggy Quests", W / 2, 135, 100, {a: pop(t, 56.4), colour: "#FFFFFF", shadowColour: PINK_D});
+  const im = IMG["q-home-full"], maxScroll = im.height - 1688;
+  const sc = maxScroll * inOut((t - 57.5) / 6.4);
+  phone(g, 960, 650, "home-full", {scroll: sc, scale: 0.82});
+  pill(g, "31 quests", 470, 420, 60, {fill: GOLD, scale: pop(t, 58.1), a: clamp(pop(t, 58.1))});
+  pill(g, "Phone", 1460, 420, 52, {scale: pop(t, 60.1), a: clamp(pop(t, 60.1))});
+  pill(g, "Tablet", 1490, 580, 52, {scale: pop(t, 60.9), a: clamp(pop(t, 60.9))});
+  pill(g, "Computer", 1460, 740, 52, {scale: pop(t, 61.8), a: clamp(pop(t, 61.8))});
+  pill(g, "EN · DA · DE · ES", 470, 600, 50, {fill: SKY, scale: pop(t, 62.4), a: clamp(pop(t, 62.4))});
+  hero(g, "hodlnaut", 330, 1060, 280, {...hopAt(t, 59.0, 0.5, 50)});
+  hero(g, "torogoz", 1640, 1060, 260, {...hopAt(t, 62.0, 0.5, 50)});
+});
+
+// 10. Quick looks: the maze, colouring, the crossword, privacy
+const CLIP = [
+  {from: 64.6, to: 68.4, label: "Mazes", frames: Array.from({length: 13}, (_, k) => "maze-" + String(k).padStart(2, "0")), hero: "craig"},
+  {from: 68.4, to: 72.0, label: "Colouring", frames: ["colour-00", "colour-01", "colour-02", "colour-04"], hero: "love"},
+  {from: 72.0, to: 75.2, label: "Crossword", frames: Array.from({length: 8}, (_, k) => "cross-0" + k), hero: "satoshi"},
+  {from: 75.2, to: 80.2, label: "Privacy", frames: ["privacy-0", "privacy-0", "privacy-1", "privacy-1"], hero: "hal"},
+];
+scene(64.4, 80.4, "clips", (g, t) => {
+  sky(g, t);
+  const c = CLIP.find(c => t < c.to) || CLIP[CLIP.length - 1], i = CLIP.indexOf(c);
+  const u = clamp((t - c.from - 0.4) / (c.to - c.from - 1.0)), n = c.frames.length, f = u * (n - 1), k = Math.floor(f), mix = smooth((f - k) * 1.6 - 0.3);
+  const enter = outCubic((t - c.from) / 0.5), leave = smooth((t - c.to + 0.35) / 0.35);
+  const x = 700 + (1 - enter) * 160 - leave * 160;
+  phone(g, x, 560, c.frames[k], {next: c.frames[Math.min(n - 1, k + 1)], mix, scale: 0.88, a: clamp(enter * 2) * (1 - leave)});
+  g.save(); g.globalAlpha = clamp(enter * 2) * (1 - leave);
+  title(g, c.label, 1360, 470, 120, {colour: [PINK, PURPLE, PINK, PURPLE][i], shadowColour: INK, a: pop(t, c.from + 0.15)});
+  hero(g, c.hero, 1360, 950, 340, {...hopAt(t, c.from + 0.7, 0.5, 50)});
+  g.restore();
+  // a step counter of dots under the label
+  CLIP.forEach((_, j) => { g.beginPath(); g.arc(1300 + j * 40, 560, 11, 0, Math.PI * 2); g.fillStyle = j <= i ? GOLD : "rgba(30,22,48,0.15)"; g.fill(); });
+});
+
+// 11. Bolts: 5 of 26 counts up to 26, then the certificate
+scene(80.1, 87.4, "bolts", (g, t) => {
+  sky(g, t, "#2F1F3A", "#5B2A6E");
+  const n = Math.min(26, 5 + Math.floor(Math.max(0, t - 81.0) / 0.12));
+  for (let k = 0; k < 26; k++) {
+    const row = k < 13 ? 0 : 1, col = row ? k - 13 : k, x = 250 + col * 64 + (row ? 32 : 0), y = 330 + row * 100;
+    const on = k < n, at = 81.0 + (k - 5) * 0.12, s = k < 5 ? 1 : 1 + 0.4 * (1 - clamp((t - at) / 0.3)) * (t > at ? 1 : 0);
+    bolt(g, x, y, 64 * s, on ? GOLD : "rgba(255,255,255,0.25)");
+  }
+  pill(g, `${n} of 26 bolts`, 650, 560, 60, {fill: "#FFFFFF", a: clamp((t - 80.3) * 3)});
+  title(g, "Earn bolts!", 650, 180, 110, {a: pop(t, 80.4), colour: GOLD, shadowColour: PINK_D});
+  phone(g, 1420, 560, "home-top", {next: "cert-top", mix: smooth((t - 84.0) / 0.6), scale: 0.86, a: clamp((t - 80.6) * 2)});
+  for (let k = 0; k < 12; k++) { const ang = k * Math.PI / 6 + t, d = 470; sparkle(g, 1420 + Math.cos(ang) * d * 0.62, 560 + Math.sin(ang) * d, 30, smooth((t - 84.3) / 0.5) * (0.5 + 0.5 * Math.sin(t * 5 + k)), GOLD); }
+  hero(g, "piggy", 650, 1060, 340, {...hopAt(t, 84.3, 0.5, 80)});
+});
+
+// 12. Privacy: no accounts, no tracking
+function padlock(g, x, y, s, open) {
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.lineWidth = 22; g.strokeStyle = INK; g.lineCap = "round";
+  g.beginPath(); g.arc(0, -70 - open * 40, 62, Math.PI, 0); g.lineTo(62, -70 - open * 40 + (open > 0.5 ? -10 : 0)); g.stroke();
+  rr(g, -100, -70, 200, 170, 28); g.fillStyle = GOLD; g.fill(); g.lineWidth = 10; g.stroke();
+  g.fillStyle = INK; g.beginPath(); g.arc(0, 0, 20, 0, Math.PI * 2); g.fill(); g.fillRect(-8, 0, 16, 50);
+  g.restore();
+}
+scene(87.1, 94.5, "private", (g, t) => {
+  sky(g, t);
+  title(g, "Private by design", W / 2, 150, 100, {a: pop(t, 87.3)});
+  phone(g, 560, 610, "home-top", {scale: 0.82, a: clamp((t - 87.2) * 2), tap: [200, 300, clamp((t - 91.0) / 0.6)]});
+  const lock = clamp((t - 88.0) / 0.6);
+  padlock(g, 1080, 520, 0.9 * pop(t, 87.9), 1 - lock);
+  pill(g, "No accounts", 1460, 400, 54, {scale: pop(t, 87.8), a: clamp(pop(t, 87.8))});
+  pill(g, "No tracking", 1460, 560, 54, {scale: pop(t, 88.7), a: clamp(pop(t, 88.7))});
+  pill(g, "Stays on your device", 1430, 720, 50, {fill: GOLD, scale: pop(t, 90.0), a: clamp(pop(t, 90.0))});
+  hero(g, "hal", 1780, 1070, 280, {...hopAt(t, 90.0, 0.5, 50)});
+});
+
+// 13. The end: the book and the quests together, everyone hopping
+const PARADE = ["kiki", "rufus", "dino", "lion", "satoshi", "hodlnaut", "rabbit", "hal", "penguin", "torogoz", "llama", "badger", "toby", "ubel"];
+scene(94.2, LENGTH, "end", (g, t) => {
+  sky(g, t); grass(g, 900);
+  const e = smooth((t - 99.4) / 0.7);                       // the last words: the book and the phone make room
+  const bx = lerp(560, 330, e), px = lerp(1360, 1590, e);
+  page(g, "cover", bx, lerp(470, 500, e), lerp(600, 520, e), {rot: -0.05, a: clamp((t - 94.3) * 2), scale: 0.95 + 0.05 * outCubic((t - 94.3) / 0.8)});
+  phone(g, px, lerp(470, 500, e), "home-top", {scale: lerp(0.58, 0.5, e), rot: 0.05, a: clamp((t - 94.6) * 2)});
+  pill(g, "Print the book", bx, lerp(820, 810, e), 46, {scale: pop(t, 95.0), a: clamp(pop(t, 95.0))});
+  pill(g, "Play the quests", px, lerp(820, 810, e), 46, {fill: GOLD, scale: pop(t, 96.0), a: clamp(pop(t, 96.0))});
+  PARADE.forEach((k, i) => {
+    const x = 90 + i * 134, at = 95.4 + i * 0.12;
+    if (t > at - 0.2 && Math.abs(x - 960) > 110) hero(g, k, x, 1075 + (1 - pop(t, at, 0.5)) * 200, 170, {...hopAt(t, 98.6 + (i % 3) * 0.15, 0.45, 40)});
+  });
+  hero(g, "piggy", 960, 1075, 330, {...hopAt(t, 99.0, 0.6, 110)});
+  g.save(); g.globalAlpha = e * 0.95; g.fillStyle = PINK; g.fillRect(0, 0, W, 150); g.restore();
+  title(g, "Bitcoin savings for the next generation", W / 2, 100, 70, {a: e, colour: "#FFFFFF", shadowColour: PINK_D});
+  const lw = 460, lh = lw * IMG.logo.height / IMG.logo.width, la = clamp((t - 100.4) * 2);
+  g.save(); g.globalAlpha = la; g.drawImage(IMG.logo, W / 2 - lw / 2, 210 + (1 - la) * 20, lw, lh); g.restore();
+  pill(g, "lightningpiggy.com", W / 2, 210 + lh + 70, 50, {fill: "#FFFFFF", scale: pop(t, 101.2), a: clamp(pop(t, 101.2))});
+});
+
+// ---------------------------------------------------------------- the thumbnail (?thumb): the video's cover picture
+
+function thumbnail(g) {
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "#FF3FA4"); gr.addColorStop(1, "#8A2BE2");
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.save(); g.globalAlpha = 0.16; const r = seeded(9);
+  for (let k = 0; k < 22; k++) bolt(g, r() * W, r() * H, 40 + r() * 50, "#FFFFFF", (r() - 0.5) * 0.8);
+  g.restore();
+  // the right: the book, the quests on a phone, and Piggy in front with two friends
+  g.save(); g.globalAlpha = 0.35; g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(1390, 560, 470, 0, Math.PI * 2); g.fill(); g.restore();
+  page(g, "cover", 1250, 500, 760, {rot: -0.09});
+  phone(g, 1690, 560, "home-top", {scale: 0.78, rot: 0.1});
+  hero(g, "satoshi", 1040, 1070, 300);
+  hero(g, "hodlnaut", 1775, 1065, 290);
+  hero(g, "piggy", 1440, 1070, 510);
+  // the left: what it is, big enough to read when small
+  const lw = 300, lh = lw * IMG.logo.height / IMG.logo.width;
+  g.save(); g.shadowColor = "rgba(30,22,48,0.3)"; g.shadowBlur = 24; g.shadowOffsetY = 8;
+  rr(g, 60, 40, lw + 60, lh + 50, 34); g.fillStyle = "#FFFFFF"; g.fill(); g.restore();
+  g.drawImage(IMG.logo, 90, 65, lw, lh);
+  const o = {align: "left", stroke: 16, strokeColour: INK, shadowColour: INK};
+  title(g, "Colour,", 80, 420, 185, {...o, colour: "#FFFFFF"});
+  title(g, "Puzzle", 80, 605, 185, {...o, colour: GOLD});
+  title(g, "& Learn!", 80, 790, 185, {...o, colour: "#FFFFFF"});
+  const pl = (s, y, size, fill) => { const w = textWidth(g, s, size, "bold") + size * 1.3; pill(g, s, 80 + w / 2, y, size, {fill}); };
+  pl("Book + 31 online quests", 895, 54, GOLD);
+  pl("Ages 6–14", 995, 44, "#FFFFFF");
+  const w1 = textWidth(g, "Ages 6–14", 44, "bold") + 44 * 1.3;
+  pill(g, "EN · DA · DE · ES", 80 + w1 + 30 + (textWidth(g, "EN · DA · DE · ES", 44, "bold") + 44 * 1.3) / 2, 995, 44, {fill: SKY});
+}
+
+// ---------------------------------------------------------------- the film
+
+const cv = document.createElement("canvas"); cv.width = W; cv.height = H; document.body.appendChild(cv);
+const G = cv.getContext("2d");
+const layer = document.createElement("canvas"); layer.width = W; layer.height = H; const L = layer.getContext("2d");
+
+function frame(t) {
+  const on = SCENES.filter(s => t >= s.from && t < s.to);
+  on.forEach((s, i) => {
+    if (i === 0) { G.save(); s.draw(G, t); G.restore(); return; }
+    // a later scene fading over the one before it, during their overlap
+    L.clearRect(0, 0, W, H); L.save(); s.draw(L, t); L.restore();
+    G.save(); G.globalAlpha = smooth((t - s.from) / Math.max(0.15, on[i - 1].to - s.from)); G.drawImage(layer, 0, 0); G.restore();
+  });
+  if (!on.length) { G.fillStyle = LILAC; G.fillRect(0, 0, W, H); }
+}
+
+// the title card over the first frame, fading out over its last half second; then the film, CARD seconds later
+function withCard(T) {
+  if (T >= CARD) return frame(T - CARD);
+  frame(0);
+  const a = 1 - smooth((T - (CARD - 0.5)) / 0.5); if (a <= 0) return;
+  L.clearRect(0, 0, W, H); L.save(); thumbnail(L); L.restore();
+  G.save(); G.globalAlpha = a; G.drawImage(layer, 0, 0); G.restore();
+}
+
+// the sound's cues: the lines, the parts, and the little sounds (hops, pops, chimes)
+function cues() {
+  const all = LINES.map(([t, words]) => ({kind: "say", t, words}));
+  SCENES.forEach(s => all.push({kind: "part", t: s.from, name: s.part}));
+  SCENES.slice(1).forEach(s => all.push({kind: "whoosh", t: s.from + 0.1}));
+  for (const at of [0.25, 0.85, 1.45]) all.push({kind: "hop", t: at, pitch: 0, size: 1, pan: -0.4}, {kind: "land", t: at + 0.55, pan: -0.4});
+  [[4.6, 0.6], [5.0, 0.8], [5.4, 0.4], [5.8, 0.9]].forEach(([at, pan], i) => all.push({kind: "land", t: at + 0.5, pan, note: i}));
+  for (const at of [3.4, 3.9, 4.4, 9.4, 10.5, 13.1, 35.4, 47.2, 58.1, 60.1, 60.9, 61.8, 62.4, 87.8, 88.7, 90.0, 95.0, 96.0, 101.2]) all.push({kind: "pop", t: at, pan: 0});
+  for (const [, at] of PUZ) all.push({kind: "chime", t: at, pan: 0, small: true});
+  for (let k = 5; k < 26; k++) all.push({kind: "pop", t: 81.0 + (k - 5) * 0.12, pan: -0.3, note: k - 5});
+  all.push({kind: "chime", t: 84.3, pan: 0.3}, {kind: "chime", t: 41.3, pan: 0.4}, {kind: "chime", t: 52.6, pan: 0});
+  PARADE.forEach((_, i) => all.push({kind: "land", t: 95.4 + i * 0.12 + 0.5, pan: -0.8 + i * 0.12}));
+  all.push({kind: "end", t: 99.4});
+  return all.sort((a, b) => a.t - b.t);
+}
+
+const save = async (path, blob) => { const r = await fetch("/save/" + path, {method: "POST", body: blob}); if (!r.ok) throw new Error(path + ": " + r.status); };
+const jpg = () => new Promise(res => cv.toBlob(res, "image/jpeg", 0.93));
+if (q.has("cues")) {
+  const all = cues();
+  await save("cues.json", JSON.stringify({length: LENGTH, card: CARD, cues: all}, null, 1));
+  document.title = `Intro video: saved ${all.length} cues`;
+} else if (q.has("thumb")) {
+  thumbnail(G); await save("thumbnail.png", await new Promise(res => cv.toBlob(res, "image/png")));
+  document.title = "Intro video: thumbnail saved";
+} else if (q.has("stills")) {
+  for (const t of q.get("stills").split(",").map(Number)) { frame(t); await save(`stills/${String(t).replace(".", "_")}.jpg`, await jpg()); }
+  document.title = "Intro video: stills saved";
+} else if (q.has("save")) {
+  // frames count from the title card: frame n is the film's n / FPS - CARD seconds
+  const a = Math.round(+(q.get("from") ?? 0) * FPS), b = Math.round(+(q.get("to") ?? CARD + LENGTH) * FPS);
+  for (let n = a; n < b; n++) { withCard(n / FPS); await save(`frames/${String(n).padStart(5, "0")}.jpg`, await jpg()); if (n % 30 === 0) document.title = `Intro video: ${(n / FPS).toFixed(0)} s`; }
+  document.title = `Intro video: saved frames ${a}-${b - 1}`;
+} else if (q.has("play")) {
+  const start = performance.now(); const tick = () => { const t = (performance.now() - start) / 1000 % LENGTH; frame(t); requestAnimationFrame(tick); }; tick();
+} else frame(+(q.get("t") ?? 0));
+window.__frame = frame; window.__ready = true;
+</script>
+</body>
+</html>

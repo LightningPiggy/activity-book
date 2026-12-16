@@ -1,0 +1,19 @@
+# Built: the PDFs, the intro video and its cover are made here (the website serves its own copies)
+/*.pdf
+/*.mp4
+/*.png
+/*.vtt
+
+# Made on the way, or fetched by generator/setup.sh
+generator/venv/
+generator/repos/
+generator/cache/
+generator/new/*/out/
+generator/previews/
+video/work/
+__pycache__/
+*.pyc
+
+# This computer's
+.DS_Store
+.claude/
