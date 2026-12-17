@@ -17,8 +17,8 @@ export default async (t, lang) => {
   const src = lang === "en" ? book : tr;
 
   // ---- the book's data
-  t.eq(q.KEYS.length, 22, "22 heroes");
-  t.eq(new Set(q.KEYS).size, 22, "no hero twice");
+  t.eq(q.KEYS.length, 18, "18 heroes");
+  t.eq(new Set(q.KEYS).size, 18, "no hero twice");
   for (const k of q.KEYS) {
     t.ok(names[k], `name for ${k}`);
     t.ok(fs.existsSync(path.join(ONLINE, "img", "hero", k + ".webp")), `img/hero/${k}.webp exists`);
@@ -33,8 +33,6 @@ export default async (t, lang) => {
     const ks = [...m[1].matchAll(/"([a-z]+)"/g)].map(x => x[1]), fs2 = [...m[2].matchAll(/"([^"]+)"/g)].map(x => x[1]);
     ks.forEach((k, i) => { bookFacts[k] = fs2[i]; });
   }
-  const craig = book.match(/\("craig", "([^)]*)"\)/);
-  if (craig) bookFacts.craig = craig[1];
   for (const k of q.KEYS) t.eq(q.text.en.facts[k], bookFacts[k], `English fact for ${k} is the one on ${k}'s own book page`);
   // each translated text is the TR translation of its English text (lang_xx.py writes 'en':\n        'xx')
   if (lang !== "en") {
@@ -45,7 +43,7 @@ export default async (t, lang) => {
   // groups match page_meet in book.py
   const meetSrc = book.slice(book.indexOf("def page_meet"), book.indexOf("def colouring_page"));
   const bookGroups = [...meetSrc.matchAll(/\("([^"]+)", \[([^\]]+)\]\)/g)].map(m => [m[1], [...m[2].matchAll(/"([a-z]+)"/g)].map(x => x[1])]);
-  t.eq(bookGroups.length, 3, "book has 3 hero groups");
+  t.eq(bookGroups.length, 2, "book has 2 hero groups");
   bookGroups.forEach(([gname, keys], i) => {
     t.eq(q.GROUPS[i][1], keys, `group ${gname} has the book's heroes in order`);
     const gl = L.groups[q.GROUPS[i][0]];

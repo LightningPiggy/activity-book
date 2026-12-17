@@ -37,7 +37,8 @@ Lightning Piggy Quests (the online quests).
   `instruments.py`: the music's instruments, made from sine waves and noise (nothing to license).
 - `encode.swift`, `mux.swift`: frames to MP4, then picture and sound together (macOS's AVFoundation).
 - `sheet.py`: contact sheets of the stills, to look at.
-- `faststart.py`: moves the MP4's index in front of its media, for the web (after `cover.py`).
+- `webcopy.sh`: the website's copy, by x264 (ffmpeg), which keeps text sharper than AVFoundation at its size.
+- `faststart.py`: moves an MP4's index in front of its media, for the web (after `cover.py`; webcopy.sh doesn't need it).
 - `captions.py`: the website's captions (WebVTT) of what the voice says, from `work/said.json`: `work/captions.vtt`.
 - `cover.py`: puts the thumbnail (`intro.html?thumb`) into the MP4 as its cover picture, which Finder and players show.
 - `assets/`: the book pages (rendered from the PDF), quest screenshots, the logo and mascot.
@@ -63,17 +64,15 @@ From the project folder. Brave is needed, and the book built first (`generator/`
     python3 video/cover.py "Lightning Piggy - Colour, Puzzle & Learn intro.mp4" video/work/thumbnail.jpg
     cp video/work/thumbnail.png "Lightning Piggy - Colour, Puzzle & Learn intro thumbnail.png"
 
-The website's copy (lightningpiggy.com/community/educators/) is smaller, about 18 MB, with its index moved to the front
-so it starts playing at once:
+The website's copy (lightningpiggy.com/community/educators/) is smaller, about 16 MB: the same frames and sound by x264
+(ffmpeg, Homebrew's), with the cover picture and its index in front so it starts playing at once:
 
-    cd video && work/encode work/frames work/web.mp4 1.1 105.5 && work/mux work/web.mp4 work/sound.m4a work/web-sound.mp4
-    cd .. && python3 video/cover.py video/work/web-sound.mp4 video/work/thumbnail.jpg
-    python3 video/faststart.py video/work/web-sound.mp4 lightning-piggy-activity-book.mp4
+    sh video/webcopy.sh                        # video/work/lightning-piggy-activity-book.mp4
     python3 video/captions.py                  # its captions: video/work/captions.vtt -> lightning-piggy-activity-book.vtt
 
 When only the sound changes, the pictures needn't be made again: `work/mux` takes the picture from any MP4 as it is,
-so `work/mux work/video.mp4 work/sound.m4a ...` (the full-size film) and `work/mux <the website's MP4> work/sound.m4a
-work/web-sound.mp4`, then cover.py on both and faststart.py on the website's, and the captions again.
+so `work/mux work/video.mp4 work/sound.m4a ...` (the full-size film), then cover.py; webcopy.sh again for the
+website's (it takes the frames and work/sound.m4a), and the captions again.
 
 After changing `LINES` or the timings in `intro.html`, run the cues and sound steps again too. To check a few
 moments first: `node video/render.mjs "stills=5,30,60"` then `generator/venv/bin/python video/sheet.py`.

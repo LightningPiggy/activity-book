@@ -4,18 +4,18 @@ BLOCK_SLIPS = [
     ("A", "Piggy", "Hodlnaut", 120, 5),
     ("B", "Schifty", "Craig", 900, 2),
     ("C", "Satoshi", "Hal", 50, 12),
-    ("D", "Kiki", "Toby", 300, 9),
+    ("D", "Dino", "Lion", 300, 9),
     ("E", "Torogoz", "Piggy", 75, 15),
-    ("F", "Rufus", "Satoshi", 500, 3),
-    ("G", "Hal", "Kiki", 210, 8),
-    ("H", "Toby", "Schifty", 40, 6),
+    ("F", "Llama", "Satoshi", 500, 3),
+    ("G", "Hal", "Dino", 210, 8),
+    ("H", "Lion", "Schifty", 40, 6),
 ]
 BLOCK_ROOM = 4
 # Part 2: a little chain. Each block remembers the toy fingerprint (all its sats added up) of the block before.
 BLOCK_CHAIN = [
-    [("Satoshi", "Hal", 120), ("Kiki", "Toby", 45), ("Piggy", "Hodlnaut", 80)],
-    [("Torogoz", "Kiki", 60), ("Hal", "Craig", 90), ("Rufus", "Piggy", 100)],
-    [("Toby", "Satoshi", 25), ("Schifty", "Rufus", 70), ("Hodlnaut", "Torogoz", 15)],
+    [("Satoshi", "Hal", 120), ("Dino", "Lion", 45), ("Piggy", "Hodlnaut", 80)],
+    [("Torogoz", "Dino", 60), ("Hal", "Craig", 90), ("Llama", "Piggy", 100)],
+    [("Lion", "Satoshi", 25), ("Schifty", "Llama", 70), ("Hodlnaut", "Torogoz", 15)],
 ]
 BLOCK_REMEMBERS = [None, 245, 190]  # what block 2 and block 3 wrote down about the block before them
 BLOCK_TAMPER = (1, 1, 30)  # Craig changed block 2, slip 2: it said 30 sats before he made it 90

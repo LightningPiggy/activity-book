@@ -79,7 +79,7 @@ Use them so the dark theme works. The book's fonts are "Luckiest Guy" (titles) a
 - `img/card/<name>.webp` wallet card art: lightning-bee, lightning-whale, wise-owl, lightning-cat
 
 Keys: piggy hodlnaut schifty craig rabbit satoshi hal torogoz chicken dino dog badger lion llama penguin
-squirrel kiki rufus toby ubel mcpiggy love.
+squirrel mcpiggy love.
 Other pictures (coins, bolts, stars, trees, scenes) are drawn with inline SVG.
 
 ## Rules

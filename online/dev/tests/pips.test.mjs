@@ -9,7 +9,7 @@ const listFrom = (src, re) => { const m = src.match(re); return m ? [...m[1].mat
 
 export default async (t, lang) => {
   const q = t.LPQ.byId.pips, L = t.ctx().L;
-  t.eq([q.id, q.group, q.hero, q.bolt], ["pips", "bitcoin", "kiki", true], "registration");
+  t.eq([q.id, q.group, q.hero, q.bolt], ["pips", "bitcoin", "chicken", true], "registration");
 
   // --- book data
   const book = fs.readFileSync(path.join(GEN, "book.py"), "utf8");

@@ -26,7 +26,7 @@ export default async (t, lang) => {
   const q = t.LPQ.byId.card, L = t.ctx().L, EN = q.text.en;
   t.eq(q.bolt, false, "creative quest has no bolt");
   t.eq(q.group, "create", "group");
-  t.eq(q.hero, "toby", "hero");
+  t.eq(q.hero, "penguin", "hero");
 
   // card designs and colours match the book's CARD_ART / CARD_GRAD, in order
   const art = JSON.parse(book.match(/CARD_ART = (\[.*\])/)[1].replace(/'/g, '"'));
