@@ -8,11 +8,11 @@ import zlib from "node:zlib";
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), "..", "..");
 const BOOK_FACTS_EN = {
   piggy: "Lightning Piggy is a Bitcoin piggy bank.", hodlnaut: "Hodlnaut the space cat floats deep in the rabbit hole",
-  schifty: "Schifty the golden monkey", rabbit: "The orange-eyed white rabbit", satoshi: "Satoshi the wise owl writes code",
+  schifty: "Schifty the golden monkey", rabbit: "The orange-eyed white rabbit", satoshi: "Satoshi the owl writes code",
   hal: "Hal the panther is a cypherpunk", torogoz: "national bird of El Salvador", penguin: "one of the very first heroes",
   dino: "3 times fast", lion: "Lightning Lion is brave!", llama: "Lightning Llama is calm and patient.",
   badger: "never giving up", chicken: "Cluck!", dog: "guards the piggy bank", squirrel: "Squirrels save nuts",
-  mcpiggy: "work cap", kiki: "Ubel Owl Studios", rufus: "Kiki's pal", toby: "adventure", ubel: "gives the studio its name",
+  mcpiggy: "work cap",
   love: "We love you!", craig: "killer ants"
 };
 
@@ -121,7 +121,7 @@ export default async (t, lang) => {
   const q = t.LPQ.byId.colour, L = t.ctx().L, PAL = t.LPQ.PALETTE;
   t.eq(q.bolt, false, "creative quest has no bolt");
   t.eq(q.group, "create", "group");
-  t.eq(q.KEYS.length, 22, "all 22 hero keys");
+  t.eq(q.KEYS.length, 18, "all 18 hero keys");
   t.eq([...q.KEYS].sort(), Object.keys(t.LPQ.HERO_NAMES.en).sort(), "keys match the core's heroes");
   for (const k of q.KEYS) {
     t.ok(fs.existsSync(path.join(ROOT, "img", "line", k + ".png")), `line art exists for ${k}`);
@@ -152,8 +152,8 @@ export default async (t, lang) => {
   t.reset();
   let h = t.render();
   const picks = t.acts(h, "pick").map(a => a.v);
-  t.eq(picks, q.KEYS, "picker shows all 22 heroes");
-  t.ok((h.match(/<img /g) || []).length >= 22, "picker has thumbnails");
+  t.eq(picks, q.KEYS, "picker shows all 18 heroes");
+  t.ok((h.match(/<img /g) || []).length >= 18, "picker has thumbnails");
   t.ok(!h.includes("<canvas"), "no canvas before a hero is picked");
 
   // ---- pick every hero like a child, check the colouring screen

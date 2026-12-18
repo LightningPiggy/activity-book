@@ -100,14 +100,12 @@ TR = {
         'Holdet fra historien',
     'The Lightning Family':
         'Lightning-familien',
-    'Friends of the Piggy':
-        'Grisens venner',
     'Piggy Love':
         'Piggy Love',
     'White Rabbit':
         'Den Hvide Kanin',
-    'Every hero has a lightning bolt and a sign that says 21,000 sats. You can pick any of them to show on the screen of a real Lightning Piggy! (Kiki, Rufus, Toby and Ubel Owl come from our friends at Ubel Owl Studios.)':
-        'Alle helte har et lyn og et skilt, hvor der står 21.000 sats. Du kan vælge hvem som helst af dem til skærmen på en rigtig Lightning Piggy! (Kiki, Rufus, Toby og Ubel Owl kommer fra vores venner hos Ubel Owl Studios.)',
+    'Every hero has a lightning bolt and a sign that says 21,000 sats. You can pick any of them to show on the screen of a real Lightning Piggy!':
+        'Alle helte har et lyn og et skilt, hvor der står 21.000 sats. Du kan vælge hvem som helst af dem til skærmen på en rigtig Lightning Piggy!',
     'Spot the odd one out: one hero in the Origin Story crew is a bit of a trickster. Who is it, and what did he do? (Hint: read part 2 of the story.)':
         'Find den, der ikke passer ind: én af heltene fra historien er lidt af en snydepels. Hvem er det, og hvad gjorde han? (Tip: læs del 2 af historien.)',
     'Colouring page':
@@ -586,8 +584,8 @@ TR = {
         'Design et tegnebogskort',
     'Design':
         'Design',
-    "In the Lightning Piggy phone app, every wallet gets its own card design, like the Bee, the Whale and the Wise Owl. Now it's your turn to be the designer!":
-        'I Lightning Piggy-appen får hver tegnebog sit eget kortdesign, fx Bien, Hvalen og Den Kloge Ugle. Nu er det din tur til at være designer!',
+    "In the Lightning Piggy phone app, every wallet gets its own card design, like the Bee, the Whale and the Owl. Now it's your turn to be the designer!":
+        'I Lightning Piggy-appen får hver tegnebog sit eget kortdesign, fx Bien, Hvalen og Uglen. Nu er det din tur til at være designer!',
     'My Wallet':
         'Min tegnebog',
     '21,000 sats':
@@ -718,7 +716,7 @@ TR = {
         'Find de 10 ord. De står vandret (fra venstre mod højre) eller lodret (oppefra og ned). Sæt kryds ved hvert ord, når du finder det!',
     'Colour Satoshi!':
         'Farvelæg Satoshi!',
-    "Satoshi the wise owl writes code in the Chamber of Answers. Bitcoin's creator used the nym Satoshi Nakamoto, and to this day nobody knows who they really are!":
+    "Satoshi the owl writes code in the Chamber of Answers. Bitcoin's creator used the nym Satoshi Nakamoto, and to this day nobody knows who they really are!":
         'Uglen Satoshi skriver kode i Svarenes Kammer. Bitcoins skaber brugte nymmet Satoshi Nakamoto, og den dag i dag ved ingen, hvem det i virkeligheden er!',
     'Colour Hal!':
         'Farvelæg Hal!',
@@ -766,16 +764,10 @@ TR = {
         'Egern sparer nødder til vinteren. Det er at spare op!',
     'McPiggy is Lightning Piggy in his work cap.':
         'McPiggy er Lightning Piggy med arbejdskasket på.',
-    'Colour the Friends!':
-        'Farvelæg vennerne!',
-    'Kiki is a friend from Ubel Owl Studios.':
-        'Kiki er en ven fra Ubel Owl Studios.',
-    "Rufus is Kiki's pal from Ubel Owl Studios.":
-        'Rufus er Kikis kammerat fra Ubel Owl Studios.',
-    'Toby is ready for an adventure!':
-        'Toby er klar til eventyr!',
-    'Ubel Owl gives the studio its name.':
-        'Ubel Owl har givet studiet sit navn.',
+    'Colour Craig!':
+        'Farvelæg Craig!',
+    'Craig the rat sent Piggy the wrong way, towards the killer ants. You can still give him friendly colours!':
+        'Rotten Craig sendte Piggy den forkerte vej, mod dræbermyrerne. Du kan stadig give ham venlige farver!',
     'Colour Lightning Piggy Love!':
         'Farvelæg Lightning Piggy Love!',
     'Thank you for colouring, puzzling and learning with the Lightning heroes. We love you!':
@@ -827,7 +819,7 @@ SRC = [
     # crossword: Danish words and clues
     ('''CW_CLUES = {
     "PIGGY": "Our pink hero who saves sats",
-    "SATOSHI": "The wise owl in the Chamber of Answers",
+    "SATOSHI": "The owl in the Chamber of Answers",
     "HAL": "The panther who writes code with Satoshi",
     "TOROGOZ": "Colourful songbird that leads Piggy to a new world",
     "HODLNAUT": "Space cat who gives Piggy a lightning-bolt headlight",
@@ -842,7 +834,7 @@ SRC = [
     "NYM": "A made-up name you use online instead of your real name",
 }''', '''CW_CLUES = {
     "PIGGY": "Vores lyserøde helt, der sparer op",
-    "SATOSHI": "Den kloge ugle i Svarenes Kammer",
+    "SATOSHI": "Uglen i Svarenes Kammer",
     "HAL": "Panteren, der koder med Satoshi",
     "TOROGOZ": "Sangfuglen, der fører Piggy ud",
     "HODLNAUT": "Rumkat med en lyn-pandelampe",

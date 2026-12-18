@@ -101,14 +101,12 @@ TR = {
         'El equipo de la historia',
     'The Lightning Family':
         'La familia Lightning',
-    'Friends of the Piggy':
-        'Amigos de Piggy',
     'Piggy Love':
         'Piggy Love',
     'White Rabbit':
         'Conejo Blanco',
-    'Every hero has a lightning bolt and a sign that says 21,000 sats. You can pick any of them to show on the screen of a real Lightning Piggy! (Kiki, Rufus, Toby and Ubel Owl come from our friends at Ubel Owl Studios.)':
-        'Cada héroe tiene un rayo y un cartel que dice 21.000 sats. ¡Puedes elegir a cualquiera para la pantalla de un Lightning Piggy de verdad! (Kiki, Rufus, Toby y Ubel Owl vienen de nuestros amigos de Ubel Owl Studios.)',
+    'Every hero has a lightning bolt and a sign that says 21,000 sats. You can pick any of them to show on the screen of a real Lightning Piggy!':
+        'Cada héroe tiene un rayo y un cartel que dice 21.000 sats. ¡Puedes elegir a cualquiera para la pantalla de un Lightning Piggy de verdad!',
     'Spot the odd one out: one hero in the Origin Story crew is a bit of a trickster. Who is it, and what did he do? (Hint: read part 2 of the story.)':
         'Busca al tramposo: uno de los personajes de la historia es un poco pillo. ¿Quién es y qué hizo? (Pista: lee la parte 2 de la historia.)',
     'Colouring page':
@@ -585,8 +583,8 @@ TR = {
         'Diseña una tarjeta de monedero',
     'Design':
         'Diseño',
-    "In the Lightning Piggy phone app, every wallet gets its own card design, like the Bee, the Whale and the Wise Owl. Now it's your turn to be the designer!":
-        'En la app de Lightning Piggy, cada monedero tiene su propia tarjeta, como la Abeja, la Ballena y el Búho Sabio. ¡Ahora te toca a ti ser el diseñador!',
+    "In the Lightning Piggy phone app, every wallet gets its own card design, like the Bee, the Whale and the Owl. Now it's your turn to be the designer!":
+        'En la app de Lightning Piggy, cada monedero tiene su propia tarjeta, como la Abeja, la Ballena y el Búho. ¡Ahora te toca a ti ser el diseñador!',
     'My Wallet':
         'Mi monedero',
     '21,000 sats':
@@ -717,8 +715,8 @@ TR = {
         'Encuentra las 10 palabras. Van en horizontal (de izquierda a derecha) o en vertical (de arriba abajo). ¡Marca cada palabra cuando la encuentres!',
     'Colour Satoshi!':
         '¡Colorea a Satoshi!',
-    "Satoshi the wise owl writes code in the Chamber of Answers. Bitcoin's creator used the nym Satoshi Nakamoto, and to this day nobody knows who they really are!":
-        'El sabio búho Satoshi escribe código en la Cámara de las Respuestas. El creador de Bitcoin usaba el nym Satoshi Nakamoto, ¡y hasta hoy nadie sabe quién es en realidad!',
+    "Satoshi the owl writes code in the Chamber of Answers. Bitcoin's creator used the nym Satoshi Nakamoto, and to this day nobody knows who they really are!":
+        'El búho Satoshi escribe código en la Cámara de las Respuestas. El creador de Bitcoin usaba el nym Satoshi Nakamoto, ¡y hasta hoy nadie sabe quién es en realidad!',
     'Colour Hal!':
         '¡Colorea a Hal!',
     'Hal the panther is a cypherpunk: someone who writes code to keep people private and free.':
@@ -765,16 +763,10 @@ TR = {
         'Las ardillas guardan nueces para el invierno. ¡Eso es ahorrar!',
     'McPiggy is Lightning Piggy in his work cap.':
         'McPiggy es Lightning Piggy con su gorra de trabajo.',
-    'Colour the Friends!':
-        '¡Colorea a los amigos!',
-    'Kiki is a friend from Ubel Owl Studios.':
-        'Kiki es una amiga de Ubel Owl Studios.',
-    "Rufus is Kiki's pal from Ubel Owl Studios.":
-        'Rufus es el compañero de Kiki en Ubel Owl Studios.',
-    'Toby is ready for an adventure!':
-        '¡Toby está listo para una aventura!',
-    'Ubel Owl gives the studio its name.':
-        'Ubel Owl le da nombre al estudio.',
+    'Colour Craig!':
+        '¡Colorea a Craig!',
+    'Craig the rat sent Piggy the wrong way, towards the killer ants. You can still give him friendly colours!':
+        'La rata Craig mandó a Piggy por el camino equivocado, hacia las hormigas asesinas. ¡Aun así puedes darle colores bonitos!',
     'Colour Lightning Piggy Love!':
         '¡Colorea a Lightning Piggy Love!',
     'Thank you for colouring, puzzling and learning with the Lightning heroes. We love you!':
@@ -833,7 +825,7 @@ SRC = [
     # crossword: Spanish words and clues
     ('''CW_CLUES = {
     "PIGGY": "Our pink hero who saves sats",
-    "SATOSHI": "The wise owl in the Chamber of Answers",
+    "SATOSHI": "The owl in the Chamber of Answers",
     "HAL": "The panther who writes code with Satoshi",
     "TOROGOZ": "Colourful songbird that leads Piggy to a new world",
     "HODLNAUT": "Space cat who gives Piggy a lightning-bolt headlight",
@@ -848,7 +840,7 @@ SRC = [
     "NYM": "A made-up name you use online instead of your real name",
 }''', '''CW_CLUES = {
     "PIGGY": "Nuestro héroe rosa que ahorra",
-    "SATOSHI": "El búho sabio de la Cámara",
+    "SATOSHI": "El búho de la Cámara",
     "HAL": "La pantera que programa",
     "TOROGOZ": "Pájaro que saca a Piggy del hoyo",
     "HODLNAUT": "Gato espacial con linterna",

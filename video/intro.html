@@ -68,7 +68,7 @@ await document.fonts.ready;
 const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("can't load " + src)); i.src = src; });
 const IMG = {};
 async function need(name, src) { IMG[name] = await load(src); }
-const HEROES = ["piggy", "hodlnaut", "satoshi", "hal", "rabbit", "torogoz", "dino", "lion", "penguin", "llama", "badger", "schifty", "love", "kiki", "rufus", "toby", "ubel", "chicken", "squirrel", "craig"];
+const HEROES = ["piggy", "hodlnaut", "satoshi", "hal", "rabbit", "torogoz", "dino", "lion", "penguin", "llama", "badger", "schifty", "love", "chicken", "squirrel", "craig", "dog"];
 const BOOK = ["cover", "cover-da", "cover-de", "cover-es", "colour-piggy", "colour-hodlnaut", "colour-satoshi", "colour-hal", "colour-dino", "maze", "words", "sudoku", "crossword",
   "codes", "privacy", "maths", "magic", "map", "invent", "tracker", "certificate", "spot", "dots", "story", "works", "shadows", "count"];
 const SHOTS = ["home-full", "home-top", "home-da-top", "cert-top", "privacy-0", "privacy-1", "words-1", "sudoku-0", "codes-0", "map-0", "spot-0", "pips-0",
@@ -474,7 +474,7 @@ scene(87.1, 94.5, "private", (g, t) => {
 });
 
 // 13. The end: the book and the quests together, everyone hopping
-const PARADE = ["kiki", "rufus", "dino", "lion", "satoshi", "hodlnaut", "rabbit", "hal", "penguin", "torogoz", "llama", "badger", "toby", "ubel"];
+const PARADE = ["chicken", "schifty", "dino", "lion", "satoshi", "hodlnaut", "rabbit", "hal", "penguin", "torogoz", "llama", "badger", "squirrel", "dog"];
 scene(94.2, LENGTH, "end", (g, t) => {
   sky(g, t); grass(g, 900);
   const e = smooth((t - 99.4) / 0.7);                       // the last words: the book and the phone make room

@@ -38,13 +38,11 @@ for the book; `online/img/` and `video/assets/` hold pictures made from them):
 - [LightningPiggy/website](https://github.com/LightningPiggy/website) (GPL-3.0): the Lightning Piggy mascot and
   logo, and the heroes Hodlnaut, Schifty, Craig, the White Rabbit, Satoshi, Hal and Torogoz.
 - [LightningPiggy/LightningPiggyApp](https://github.com/LightningPiggy/LightningPiggyApp) (MIT): the heroes
-  Lightning Chicken, Dino, Dog, Honey Badger, Lion, Llama, Penguin and Squirrel, McPiggy, Lightning Piggy Love,
-  and Kiki, Rufus, Toby and Ubel Owl.
+  Lightning Chicken, Dino, Dog, Honey Badger, Lion, Llama, Penguin and Squirrel, McPiggy and Lightning Piggy Love.
 - [LightningPiggy/lightning-piggy-mobile](https://github.com/LightningPiggy/lightning-piggy-mobile) (MIT): the bee,
-  the whale, the wise owl and the cat on the wallet cards.
+  the whale, the owl and the cat on the wallet cards.
 
-Their MIT notices are in `NOTICE`. Kiki, Rufus, Toby and Ubel Owl are Ubel Owl Studios' characters, from their
-series Kiki & Rufus.
+Their MIT notices are in `NOTICE`.
 
 The fonts keep their own licences, next to them in `fonts/`: Luckiest Guy under the Apache License 2.0 and Andika
 under the SIL Open Font License 1.1.

@@ -83,10 +83,6 @@ HEROES = {
     "llama": ("Lightning Llama", HX + "hero_llama.png"),
     "penguin": ("Lightning Penguin", HX + "hero_lightningpenguin.png"),
     "squirrel": ("Lightning Squirrel", HX + "hero_squirrel.png"),
-    "kiki": ("Kiki", HX + "hero_kiki.png"),
-    "rufus": ("Rufus", HX + "hero_rufus.png"),
-    "toby": ("Toby", HX + "hero_toby.png"),
-    "ubel": ("Ubel Owl", HX + "hero_ubel_owl.png"),
     "mcpiggy": ("McPiggy", HX + "hero_mcpiggy.png"),
     "love": ("Lightning Piggy Love", HX + "hero_lightningpiggy_love.png"),
 }
@@ -593,8 +589,8 @@ def page_meet(c):
     y = header(c, "Meet the Lightning Heroes", kind="Who's who")
     groups = [
         ("The Origin Story crew", ["piggy", "hodlnaut", "schifty", "craig", "rabbit", "satoshi", "hal", "torogoz"]),
-        ("The Lightning Family", ["chicken", "dino", "dog", "badger", "lion", "llama", "penguin", "squirrel"]),
-        ("Friends of the Piggy", ["kiki", "rufus", "toby", "ubel", "mcpiggy", "love"]),
+        ("The Lightning Family", ["chicken", "dino", "dog", "badger", "lion", "llama", "penguin", "squirrel",
+                                  "mcpiggy", "love"]),
     ]
     cols = 8
     cw = (W - 2 * M) / cols
@@ -604,11 +600,16 @@ def page_meet(c):
         c.drawString(M, y - 20, gname)
         y -= 28
         ch = 118
-        label_box(c, M, y - ch, W - 2 * M, ch, fill=LIGHTPINK, stroke=LIGHTPINK, r=14)
-        off = (W - 2 * M - cw * len(keys)) / 2
-        for i, k in enumerate(keys):
+        nrows = -(-len(keys) // cols)
+        per = -(-len(keys) // nrows)  # rows of even length: 10 heroes make two rows of 5
+        rows = [keys[i:i + per] for i in range(0, len(keys), per)]
+        label_box(c, M, y - ch * nrows, W - 2 * M, ch * nrows, fill=LIGHTPINK, stroke=LIGHTPINK, r=14)
+        cells = [(r, i, k) for r, row in enumerate(rows) for i, k in enumerate(row)]
+        for r, i, k in cells:
+            off = (W - 2 * M - cw * len(rows[r])) / 2
             x = M + off + i * cw
-            hero_img(c, k, x + 4, y - ch + 28, cw - 8, ch - 34)
+            top = y - r * ch
+            hero_img(c, k, x + 4, top - ch + 28, cw - 8, ch - 34)
             name = HEROES[k][0] if k == "piggy" else HEROES[k][0].replace("Lightning ", "")
             if k == "love":
                 name = "Piggy Love"
@@ -617,11 +618,10 @@ def page_meet(c):
             fs = fit_size(name, "BodyB", 9.5, cw - 4)
             c.setFont("BodyB", fs)
             c.setFillColor(INK)
-            c.drawCentredString(x + cw / 2, y - ch + 12, name)
-        y -= ch + 14
+            c.drawCentredString(x + cw / 2, top - ch + 12, name)
+        y -= ch * nrows + 14
     y = para(c, "Every hero has a lightning bolt and a sign that says 21,000 sats. You can pick any of them to "
-                "show on the screen of a real Lightning Piggy! (Kiki, Rufus, Toby and Ubel Owl come from our "
-                "friends at Ubel Owl Studios.)", M, y, W - 2 * M, "Body", 12.5)
+                "show on the screen of a real Lightning Piggy!", M, y, W - 2 * M, "Body", 12.5)
     y -= 8
     tip(c, "Spot the odd one out: one hero in the Origin Story crew is a bit of a trickster. Who is it, and what "
            "did he do? (Hint: read part 2 of the story.)", y, fill=LIGHTGOLD, icon="craig")
@@ -1804,7 +1804,7 @@ def page_map(c):
 # ---------- crossword
 CW_CLUES = {
     "PIGGY": "Our pink hero who saves sats",
-    "SATOSHI": "The wise owl in the Chamber of Answers",
+    "SATOSHI": "The owl in the Chamber of Answers",
     "HAL": "The panther who writes code with Satoshi",
     "TOROGOZ": "Colourful songbird that leads Piggy to a new world",
     "HODLNAUT": "Space cat who gives Piggy a lightning-bolt headlight",
@@ -1969,7 +1969,7 @@ CARD_GRAD = [("#FFB300", "#FF6F00"), ("#00B4DB", "#0083B0"), ("#3A2D8F", "#1B144
 def page_card(c):
     y = header(c, "Design a Wallet Card", level=2, kind="Design",
                 subtitle="In the Lightning Piggy phone app, every wallet gets its own card design, like the "
-                         "Bee, the Whale and the Wise Owl. Now it's your turn to be the designer!")
+                         "Bee, the Whale and the Owl. Now it's your turn to be the designer!")
     # examples
     ew = (W - 2 * M - 30) / 4
     eh = ew * 200 / 360
@@ -4035,18 +4035,18 @@ BLOCK_SLIPS = [
     ("A", "Piggy", "Hodlnaut", 120, 5),
     ("B", "Schifty", "Craig", 900, 2),
     ("C", "Satoshi", "Hal", 50, 12),
-    ("D", "Kiki", "Toby", 300, 9),
+    ("D", "Dino", "Lion", 300, 9),
     ("E", "Torogoz", "Piggy", 75, 15),
-    ("F", "Rufus", "Satoshi", 500, 3),
-    ("G", "Hal", "Kiki", 210, 8),
-    ("H", "Toby", "Schifty", 40, 6),
+    ("F", "Llama", "Satoshi", 500, 3),
+    ("G", "Hal", "Dino", 210, 8),
+    ("H", "Lion", "Schifty", 40, 6),
 ]
 BLOCK_ROOM = 4
 # Part 2: a little chain. Each block remembers the toy fingerprint (all its sats added up) of the block before.
 BLOCK_CHAIN = [
-    [("Satoshi", "Hal", 120), ("Kiki", "Toby", 45), ("Piggy", "Hodlnaut", 80)],
-    [("Torogoz", "Kiki", 60), ("Hal", "Craig", 90), ("Rufus", "Piggy", 100)],
-    [("Toby", "Satoshi", 25), ("Schifty", "Rufus", 70), ("Hodlnaut", "Torogoz", 15)],
+    [("Satoshi", "Hal", 120), ("Dino", "Lion", 45), ("Piggy", "Hodlnaut", 80)],
+    [("Torogoz", "Dino", 60), ("Hal", "Craig", 90), ("Llama", "Piggy", 100)],
+    [("Lion", "Satoshi", 25), ("Schifty", "Llama", 70), ("Hodlnaut", "Torogoz", 15)],
 ]
 BLOCK_REMEMBERS = [None, 245, 190]  # what block 2 and block 3 wrote down about the block before them
 BLOCK_TAMPER = (1, 1, 30)  # Craig changed block 2, slip 2: it said 30 sats before he made it 90
@@ -4297,7 +4297,7 @@ def build():
                     "Find the 10 words. They go across (left to right) or down (top to bottom). "
                     "Tick each word when you find it!")
     colouring_page(c, "satoshi", "Colour Satoshi!",
-                   "Satoshi the wise owl writes code in the Chamber of Answers. Bitcoin's creator used the nym "
+                   "Satoshi the owl writes code in the Chamber of Answers. Bitcoin's creator used the nym "
                    "Satoshi Nakamoto, and to this day nobody knows who they really are!", 5)
     page_order(c)
     colouring_page(c, "hal", "Colour Hal!",
@@ -4344,11 +4344,9 @@ def build():
                     "Squirrels save nuts for winter. That's saving!",
                     "McPiggy is Lightning Piggy in his work cap."])
     page_crossword(c)
-    colouring_quad(c, ["kiki", "rufus", "toby", "ubel"], "Colour the Friends!",
-                   ["Kiki is a friend from Ubel Owl Studios.",
-                    "Rufus is Kiki's pal from Ubel Owl Studios.",
-                    "Toby is ready for an adventure!",
-                    "Ubel Owl gives the studio its name."])
+    colouring_page(c, "craig", "Colour Craig!",
+                   "Craig the rat sent Piggy the wrong way, towards the killer ants. You can still give him "
+                   "friendly colours!", 14)
     page_math_hard(c)
     page_scarce(c)
     page_magic_numbers(c)

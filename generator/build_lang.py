@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 KEEP = {"Title", "Body", "BodyB", "Lightning ", "Lightning Piggy", "Hodlnaut", "Schifty", "Craig", "Satoshi", "Hal",
-        "Torogoz", "Kiki", "Rufus", "Toby", "Ubel Owl", "Lightning Piggy Love", "Quiz", "Design"}
+        "Torogoz", "Dino", "Lion", "Llama", "Lightning Piggy Love", "Quiz", "Design"}
 
 
 def translate_source(code):
